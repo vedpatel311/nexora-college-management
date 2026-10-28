@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Staff Dashboard | Nexora</title>
+  <link rel="stylesheet" href="/assets/css/erp.css">
+  <script src="/assets/js/admin-admissions.js" defer></script><script src="/assets/js/staff.js" defer></script>
+<link rel="stylesheet" href="/assets/css/assistant.css"><script src="/assets/js/assistant.js" defer></script></head>
+<body class="erp staff-erp">
+<a class="skip-link" href="#staff-content">Skip to academic information</a>
+<header class="erp-header">
+  <button id="nav-toggle" class="header-control" aria-controls="staff-navigation" aria-expanded="false" aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+  <a href="/portal/student" class="erp-logo" aria-label="Nexora staff dashboard"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M3 32L15 3h4l11 29h-7L16 13 9 32Z"/><path d="M10 25l13-6v5l-13 6Z" class="logo-accent"/></svg><span>NEXORA<small>COLLEGE MANAGEMENT SYSTEM</small></span></a>
+  <h1 id="page-title">Dashboard</h1>
+  <div class="header-account"><span id="account-name">Staff portal</span><button id="logout" class="header-control" aria-label="Log out" title="Log out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10M6.3 5a9 9 0 1 0 11.4 0"/></svg></button></div>
+</header>
+<nav id="staff-navigation" class="erp-navigation" aria-label="Staff navigation"></nav>
+<main id="staff-content" tabindex="-1">
+  <p id="page-status" role="status" aria-live="polite"></p>
+  <div id="staff-dashboard" class="academic-grid"></div>
+  <section id="staff-panel" class="academic-panel" hidden><header class="panel-title"><h2 id="staff-title"></h2></header><div class="panel-table"><div id="staff-form"></div><div id="staff-table"></div></div></section>
+</main>
+</body></html>

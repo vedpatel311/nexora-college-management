@@ -1,0 +1,42 @@
+{
+ "bca": {
+  "degree_level": "Undergraduate",
+  "introduction": "Build a foundation in computing by exploring how software applications are designed, developed and maintained. BCA connects programming concepts with practical problem solving.",
+  "overview": "Bachelor of Computer Applications introduces the foundations of application development, data management and computer systems. The programme can support learners who want to understand how digital applications work and develop the skills to build and test their own solutions.",
+  "learning_areas": ["Programming fundamentals and problem solving", "Web development and user interfaces", "Database management and SQL", "Data structures and algorithms", "Operating systems and computer fundamentals", "Software engineering and testing"],
+  "practical_opportunities": ["Develop a small website or database-backed application.", "Practise debugging, testing and version control through coursework exercises.", "Explore a team project that turns a simple requirement into working software."],
+  "career_paths": ["Junior application developer", "Web developer", "Software testing associate", "Database support associate", "Further study in computer applications or related fields"],
+  "image_path": "/assets/images/bca-programming.webp",
+  "image_alt": "Learner working with a code editor and web application in a computer laboratory"
+ },
+ "mca": {
+  "degree_level": "Postgraduate",
+  "introduction": "Extend your computing knowledge through advanced programming, software design and application development. MCA offers a pathway to explore larger and more complex software systems.",
+  "overview": "Master of Computer Applications explores the principles and practices behind modern software development. Areas of study may include efficient algorithms, software architecture, database systems and the design of dependable applications, with opportunities to connect technical decisions to practical requirements.",
+  "learning_areas": ["Advanced programming and application development", "Algorithms and computational problem solving", "Software architecture and system design", "Cloud computing concepts", "Database systems and data modelling", "Software quality, testing and deployment"],
+  "practical_opportunities": ["Design and implement a multi-module software application.", "Explore APIs, automated testing and deployment through a project.", "Evaluate architectural choices and document a solution to a computing problem."],
+  "career_paths": ["Software developer", "Application engineer", "Software quality engineer", "Database or application support specialist", "Technical roles requiring further experience and specialization"],
+  "image_path": "/assets/images/mca-development.webp",
+  "image_alt": "Graduate learners discussing software code and an application architecture diagram"
+ },
+ "bsc-it": {
+  "degree_level": "Undergraduate",
+  "introduction": "Explore the systems and infrastructure that support digital services. B.Sc. IT brings together networking, databases, web technologies and information systems.",
+  "overview": "Bachelor of Science in Information Technology introduces how information is stored, processed and connected across computer systems. It can help learners understand the relationship between software, networks, security fundamentals and the infrastructure used to deliver IT services.",
+  "learning_areas": ["Computer networks and communication fundamentals", "Databases and information management", "Cybersecurity fundamentals", "Web technologies", "Information systems", "IT infrastructure and systems administration concepts"],
+  "practical_opportunities": ["Explore network configuration and troubleshooting in a lab setting.", "Build a simple information system with a database and web interface.", "Investigate basic security practices in a controlled learning environment."],
+  "career_paths": ["IT support associate", "Network support technician", "Systems support associate", "Web or database support roles", "Further study in information technology or related fields"],
+  "image_path": "/assets/images/bsc-it-networking.webp",
+  "image_alt": "Learner inspecting network switches and Ethernet cables in an IT laboratory"
+ },
+ "msc-it": {
+  "degree_level": "Postgraduate",
+  "introduction": "Deepen your understanding of information technology through software systems, analytics, infrastructure and research methods. M.Sc. IT encourages a structured approach to investigating technical problems.",
+  "overview": "Master of Science in Information Technology explores advanced approaches to managing information and designing IT systems. Possible areas of focus include advanced databases, data analytics, cloud infrastructure, information security and research-led evaluation of software and systems.",
+  "learning_areas": ["Advanced database systems", "Data analytics and interpretation", "Cloud infrastructure concepts", "Information security", "Software systems and integration", "Research methods and technical evaluation"],
+  "practical_opportunities": ["Investigate a dataset and communicate findings through a technical report.", "Explore the design or evaluation of a cloud-based system.", "Develop a research-oriented project around an information technology question."],
+  "career_paths": ["Data or analytics associate", "IT systems specialist", "Software systems developer", "Cloud or security support roles with further specialization", "Research support and further academic study"],
+  "image_path": "/assets/images/msc-it-research.webp",
+  "image_alt": "Postgraduate researcher studying analytics visualizations at an IT research workstation"
+ }
+}

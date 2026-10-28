@@ -1,0 +1,34 @@
+{
+  "approval": "User explicitly approved durations, Honours and eligibility on 2026-10-28. Fees and intake were not approved.",
+  "source_notes": "design/research/charusat-programmes-2026-10-28.json",
+  "programmes": {
+    "bca": {
+      "duration": "3 years",
+      "honours_route": "Optional fourth-year Honours route",
+      "honours_verified": true,
+      "eligibility": "Class 12 with at least 50% from a recognised board; Commerce or Science (A, B or AB group).",
+      "eligibility_verified": true
+    },
+    "mca": {
+      "duration": "2 years",
+      "honours_route": null,
+      "honours_verified": false,
+      "eligibility": "At least 50% in BCA, B.Sc. IT, B.Tech, BBA or B.Com; a CMAT examination or score is required.",
+      "eligibility_verified": true
+    },
+    "bsc-it": {
+      "duration": "3 years",
+      "honours_route": "Optional fourth-year Honours route",
+      "honours_verified": true,
+      "eligibility": "Class 12 with at least 50% from a recognised board; Science (A, B or AB group).",
+      "eligibility_verified": true
+    },
+    "msc-it": {
+      "duration": "2 years",
+      "honours_route": null,
+      "honours_verified": false,
+      "eligibility": "At least 50% in BCA, B.Sc. IT, B.Tech, BBA or B.Com.",
+      "eligibility_verified": true
+    }
+  }
+}

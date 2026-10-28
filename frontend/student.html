@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Student Dashboard | Nexora</title>
+  <link rel="stylesheet" href="/assets/css/erp.css">
+  <script src="/assets/js/student.js" defer></script>
+<link rel="stylesheet" href="/assets/css/assistant.css"><script src="/assets/js/assistant.js" defer></script></head>
+<body class="erp">
+<a class="skip-link" href="#student-content">Skip to academic information</a>
+<header class="erp-header">
+  <button id="nav-toggle" class="header-control" aria-controls="student-navigation" aria-expanded="false" aria-label="Open navigation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18M3 12h18M3 19h18"/></svg></button>
+  <a href="/portal/student" class="erp-logo" aria-label="Nexora student dashboard"><svg viewBox="0 0 32 36" aria-hidden="true"><path d="M3 32L15 3h4l11 29h-7L16 13 9 32Z"/><path d="M10 25l13-6v5l-13 6Z" class="logo-accent"/></svg><span>NEXORA<small>COLLEGE MANAGEMENT SYSTEM</small></span></a>
+  <nav class="header-shortcuts" aria-label="Academic shortcuts"><a class="profile-shortcut" href="/portal/student/profile" aria-label="My profile"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7" r="4"/><path d="M4 22v-3c0-7 16-7 16 0v3Z"/></svg></a><a class="notice-shortcut" href="/portal/student/notices" aria-label="Notices"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 16v-6a7 7 0 0 1 14 0v6l2 3H3ZM10 22h4"/></svg></a><a class="schedule-shortcut" href="/portal/student/timetable" aria-label="My timetable"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h3v3H3ZM10 5h11M3 11h3v3H3ZM10 12h11M3 18h3v3H3ZM10 19h11"/></svg></a></nav>
+  <h1 id="page-title">Dashboard</h1>
+  <div class="header-account"><span id="account-name">Student portal</span><button id="logout" class="header-control" aria-label="Log out" title="Log out"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2v10M6.3 5a9 9 0 1 0 11.4 0"/></svg></button></div>
+</header>
+<nav id="student-navigation" class="erp-navigation" aria-label="Student navigation" hidden>
+  <a href="/portal/student">Dashboard</a><a href="/portal/student/profile">Profile</a><a href="/portal/student/subjects">Subjects</a><a href="/portal/student/timetable">Timetable</a><a href="/portal/student/attendance">Attendance</a><a href="/portal/student/fees">Fees</a><a href="/portal/student/exams">Exams</a><a href="/portal/student/results">Results</a><a href="/portal/student/notices">Notices</a><a href="/portal/student/downloads">Downloads</a>
+</nav>
+<main id="student-content" tabindex="-1">
+  <p id="page-status" role="status" aria-live="polite"></p>
+  <div id="academic-grid" class="academic-grid">
+    <section class="academic-panel" aria-labelledby="timetable-heading"><header class="panel-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v16H4zM4 10h16M8 2v6M16 2v6M8 13h2M14 13h2M8 17h2M14 17h2"/></svg><h2 id="timetable-heading">Time Table</h2></header><div class="panel-table" id="timetable-table"><p>Loading timetable…</p></div><footer><a href="/portal/student/timetable">View All</a></footer></section>
+    <section class="academic-panel" aria-labelledby="attendance-heading"><header class="panel-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 2v10h10A10 10 0 1 1 11 2ZM14 2v7h7A10 10 0 0 0 14 2Z"/></svg><h2 id="attendance-heading">Lecture Gross Attendance</h2></header><div class="panel-table" id="attendance-table"><p>Loading attendance…</p></div><footer><a href="/portal/student/attendance">View All</a></footer></section>
+    <section class="academic-panel" aria-labelledby="fees-heading"><header class="panel-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14M5 7h14M7 3c10 0 10 9 0 9H5l11 10"/></svg><h2 id="fees-heading">Fees Details</h2></header><div class="panel-table" id="fees-table"><p>Loading fees…</p></div><footer><a href="/portal/student/fees">View All</a></footer></section>
+    <section class="academic-panel" aria-labelledby="results-heading"><header class="panel-title"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m2 8 10-5 10 5-10 5ZM6 10v7q6 5 12 0v-7M22 8v9"/></svg><h2 id="results-heading">University Result</h2></header><div class="panel-table" id="results-table"><p>Loading published results…</p></div><footer><a href="/portal/student/results">View All</a></footer></section>
+  </div>
+  <section id="detail-panel" class="academic-panel" hidden><header class="panel-title"><h2 id="detail-title"></h2></header><div id="detail-content" class="panel-table"></div></section>
+</main>
+</body></html>
