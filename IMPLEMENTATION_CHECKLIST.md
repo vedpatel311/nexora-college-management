@@ -122,6 +122,8 @@ See `design/STAGE_REPORT.md` for page coverage, endpoints, files, verified behav
 - [x] Exact private GitHub/manual Railway release/migration/acceptance/rollback instructions in docs/RAILWAY_DEPLOYMENT.md.
 - [x] 96 backend tests, JS behavior/syntax, workflow parsing, dependency integrity and read-only local MySQL/public-route smoke checks passed.
 - [ ] Run Docker build locally or require green GitHub Actions: local Docker daemon is not running.
+- [x] Green GitHub Actions on the private repository's initial main commit: tests, fresh/repeated MySQL 8.4 migrations, Linux Docker build and HTTP/assets verified. This resolves the preceding CI/build gate; local Docker remains unavailable.
+- [x] Initial Git push audited: private repository confirmed empty, 118 source files scanned, secrets/private artifacts excluded, no force-push and no Railway deployment.
 - [ ] User creates private repository/new Railway test services and configures domain/variables/SMTP-eligible plan.
 - [ ] Verify fresh MySQL migrations and application image on hosted Linux; no local records imported.
 - [ ] Bootstrap private accounts and run live HTTPS, browser, role, mail/recovery and persistence acceptance tests before sharing.

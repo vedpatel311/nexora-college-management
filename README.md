@@ -14,6 +14,8 @@ GitHub Actions tests code, isolated MySQL migrations, Linux Docker build and HTT
 
 Deployment-preparation verification: **96 backend tests pass** (one existing Starlette/httpx deprecation warning), both public-form JS behavior checks pass, all frontend JS/Python syntax checks pass, workflow YAML parses and dependency integrity passes. Docker/CI/hosted execution remain pending; no account or cloud change was made.
 
+GitHub verification update, 28 October 2026: the project is now in the private repository [vedpatel311/nexora-college-management](https://github.com/vedpatel311/nexora-college-management), on `main`. The initial [GitHub Actions run](https://github.com/vedpatel311/nexora-college-management/actions/runs/40736165405) passed backend/JS tests, fresh and repeated MySQL 8.4 migrations, the Linux Docker image build and HTTP/static-asset smoke checks. The earlier CI/image-build pending items are resolved by that run; local Docker remains unavailable. Railway services, hosted data and live website acceptance tests have not been created or run. Private-file exclusions and the initially empty Git history were audited before the first push; local credentials/data were not uploaded.
+
 ## Run on macOS zsh
 
 Use the existing `.venv` and private `.env`. Do not overwrite `.env` or paste its contents into chat/logs.

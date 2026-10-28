@@ -1,6 +1,6 @@
 # Nexora hosted test website: audit and Railway runbook
 
-Prepared 28 October 2026. **Preparation only: no GitHub repository, Railway project, account, hosted database, domain or deployment has been created or changed. Local `.env`, credentials and MySQL records were not copied or replaced.**
+Prepared 28 October 2026. **Railway preparation only: no Railway project, hosted database, domain or deployment has been created or changed. Local `.env`, credentials and MySQL records were not copied or replaced.** The user subsequently created the private GitHub repository, and the audited first push to `main` is complete: [repository](https://github.com/vedpatel311/nexora-college-management). The [initial CI run](https://github.com/vedpatel311/nexora-college-management/actions/runs/40736165405) passed all checks, including Linux image build/HTTP smoke tests and fresh/repeated MySQL 8.4 upgrades. Earlier statements about Git/CI not yet being initialized are historical audit findings, superseded by this update. Railway setup remains pending.
 
 ## Audit and blockers
 
@@ -20,7 +20,7 @@ Prepared 28 October 2026. **Preparation only: no GitHub repository, Railway proj
 **Blockers before the website can be shared:**
 
 1. **Gmail SMTP requires Railway Pro or higher.** Free/Trial/Hobby block outbound SMTP. Local Gmail authentication has passed, but that does not prove Railway connectivity. Choose an eligible plan yourself, or separately approve an HTTPS email provider integration; this task did not switch providers or accounts. [Railway outbound email policy](https://docs.railway.com/networking/outbound-networking).
-2. The Docker daemon is unavailable on this Mac. Dockerfile/image build and hosted Linux execution have **not** been verified locally. Require a green GitHub Actions run, including image build and fresh MySQL tests, before releasing. Existing automated tests run locally in isolated SQLite; no local records were copied into tests.
+2. **CI build gate resolved:** the Docker daemon remains unavailable on this Mac, but GitHub Actions passed the Linux image build, container HTTP/assets smoke checks and fresh/repeated MySQL 8.4 migrations. Keep requiring green CI on each release commit. This does not verify Railway's network, configuration or live SMTP/API email delivery; those still need the live tests below. No local records were copied into CI.
 3. No actual Railway domain/database/variables exist yet. You must configure the new hosted-test environment and shared encryption key, bootstrap a private admin, and complete live tests below.
 4. Browser visual/accessibility testing remains outstanding. Existing screenshots are not proof of the hosted CSP/proxy/forms behavior. Grading/cohort and other unfinished academic functionality documented elsewhere are not completed by this deployment task.
 
