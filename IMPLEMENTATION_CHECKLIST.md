@@ -144,3 +144,7 @@ See `design/STAGE_REPORT.md` for page coverage, endpoints, files, verified behav
 - [ ] Actual Aiven/Brevo/Render configuration, sender approval, real email delivery and live HTTPS/browser acceptance checks.
 - [x] Added value-free startup exception locations and stage diagnostics with regression tests after the first hosted TypeError report.
 - [ ] Identify hosted TypeError from safe failing-call evidence; original image passes disposable MySQL production integration. No fix to the underlying hosted exception is claimed yet.
+
+- [x] Public transactional recipient policy with saved-record authorization, optional staging allowlist, retry audit and unknown-recipient security regression tests.
+- [ ] Confirm hosted public policy, actual Brevo acceptance/mailbox delivery and one retry of the existing failed activation email.
+- [x] Public email release verification: 148 pytest tests, both JS suites, Docker build, production verified-TLS/startup/restart integration and mocked HTTPS delivery without an allowlist passed.

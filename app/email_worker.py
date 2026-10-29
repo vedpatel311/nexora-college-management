@@ -20,7 +20,7 @@ def claim(factory=SessionLocal):
             row.status='FAILED';row.last_error='Retry limit reached; administrative review required';row.claim_id=None
             return SimpleNamespace(exhausted=True)
         row.status='SENDING';row.locked_at=now;row.claim_id=secrets.token_hex(16);row.attempts+=1
-        return SimpleNamespace(id=row.id,recipient=row.recipient,template=row.template,delivery_mode=row.delivery_mode,encrypted_payload=row.encrypted_payload,claim_id=row.claim_id,attempts=row.attempts,retry_limit=row.retry_limit,exhausted=False)
+        return SimpleNamespace(id=row.id,event_key=row.event_key,recipient=row.recipient,template=row.template,delivery_mode=row.delivery_mode,encrypted_payload=row.encrypted_payload,claim_id=row.claim_id,attempts=row.attempts,retry_limit=row.retry_limit,exhausted=False)
 
 def process_one(factory=SessionLocal):
     job=claim(factory)
@@ -42,7 +42,9 @@ def process_one(factory=SessionLocal):
                 except HTTPException as exc:
                     if exc.status_code!=429:raise
                     raise mail_service.MailRateLimitError(int(exc.headers['Retry-After'])) from None
-        mode=mail_service.deliver(job,cfg)
+        if mail_service.recipient_policy()=='public':
+            with factory() as db:mode=mail_service.deliver(job,cfg,db=db)
+        else:mode=mail_service.deliver(job,cfg)
         values.update(status='SENT',sent_at=now,delivery_mode=mode,last_error=None)
     except Exception as exc:
         throttled=isinstance(exc,mail_service.MailRateLimitError)

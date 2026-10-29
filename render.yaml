@@ -21,6 +21,8 @@ services:
         sync: false
       - key: MAIL_ENCRYPTION_KEY
         sync: false
+      - key: EMAIL_RECIPIENT_POLICY
+        value: public
       - key: EMAIL_MODE
         value: brevo
       - key: EMAIL_ENABLED

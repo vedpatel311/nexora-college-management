@@ -60,7 +60,7 @@ def run(image):
             'MAIL_ENCRYPTION_KEY':mail_key.decode(),
             'EMAIL_MODE':'brevo','EMAIL_ENABLED':'false','EMAIL_PROCESSING':'opportunistic','BREVO_API_KEY':'SYNTHETIC_NOT_A_PROVIDER_KEY',
             'MAIL_FROM_EMAIL':'owner@example.com','ADMISSIONS_ADMIN_EMAIL':'owner@example.com',
-            'EMAIL_RECIPIENT_ALLOWLIST':'owner@example.com,applicant@example.com',
+            'EMAIL_RECIPIENT_POLICY':'public',
             'BOOTSTRAP_ADMIN_ENABLED':'true','BOOTSTRAP_ADMIN_NAME':'Synthetic Private Admin',
             'BOOTSTRAP_ADMIN_EMAIL':'owner@example.com','BOOTSTRAP_ADMIN_PASSWORD_HASH':hasher.hash(admin_password)}
         app_env=root/'app.env';app_env.write_text(''.join(k+'='+v+'\n' for k,v in env.items()));app_env.chmod(0o600)
@@ -129,6 +129,28 @@ def run(image):
                 expect(browser.get('/api/admin/notifications',headers=headers).json(),'Admin notification')
                 expect(sql("SELECT COUNT(*) FROM email_outbox WHERE delivery_mode='brevo' AND status='QUEUED'")=='3','Durable queued email while sending disabled')
                 print('PASS: admissions, idempotency, CSRF, enrollment, encrypted activation, ID login, notifications and roles',flush=True)
+                # Production public policy delivers to the saved applicant even
+                # without a recipient allowlist. Provider HTTP is mocked here;
+                # this is not a claim of real external delivery.
+                docker('exec',web,'python','-c',"""
+import httpx
+from app import mail_service,email_worker
+original=httpx.Client
+calls=[]
+def handler(request):
+    import json
+    calls.append(json.loads(request.content)['to'][0]['email'])
+    return httpx.Response(201,json={'messageId':'synthetic-provider-acceptance'})
+mail_service.httpx.Client=lambda **kwargs:original(transport=httpx.MockTransport(handler),**kwargs)
+import os
+os.environ['EMAIL_ENABLED']='true'
+assert os.environ['EMAIL_RECIPIENT_POLICY']=='public'
+assert not os.getenv('EMAIL_RECIPIENT_ALLOWLIST')
+for _ in range(3):assert email_worker.process_one()
+assert calls==['applicant@example.com','owner@example.com','applicant@example.com']
+""")
+                expect(sql("SELECT COUNT(*) FROM email_outbox WHERE status='SENT'")=='3','Public policy provider-acceptance simulation')
+                print('PASS: public saved-recipient delivery without allowlist (mocked HTTPS provider)',flush=True)
                 # Change only this disposable admin password. A restart must not
                 # restore the stale bootstrap hash still present in environment.
                 sql("UPDATE users SET password_hash='"+hasher.hash(changed_password)+"' WHERE email='owner@example.com'")

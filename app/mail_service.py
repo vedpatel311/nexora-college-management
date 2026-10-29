@@ -4,6 +4,7 @@ import os
 import ssl
 import smtplib
 import hashlib
+import re
 import httpx
 from dataclasses import dataclass
 from email.message import EmailMessage
@@ -105,7 +106,47 @@ def render(template,data):
     html+='</div></div></body></html>'
     return {'subject':subject,'text':text,'html':html}
 
+def recipient_policy():
+    value=os.getenv('EMAIL_RECIPIENT_POLICY','allowlist').lower()
+    if value not in ('allowlist','public'):
+        raise MailConfigurationError('Invalid recipient policy')
+    return value
+
+
+def authorize_recipient(db,event_key,recipient,template):
+    """Public delivery is bound to persisted records, never a caller-selected target."""
+    from .models import Admission,Enquiry,Student,User,AccountToken
+    from email_validator import validate_email
+    try:normalized=validate_email(recipient,check_deliverability=False).normalized.lower()
+    except Exception:raise MailConfigurationError('Invalid saved recipient') from None
+    match=re.fullmatch(r'(admission|inquiry|user):([0-9]+):(.+)',event_key)
+    if not match:raise MailConfigurationError('Unsupported email event')
+    kind,record_id,event=match.groups();record_id=int(record_id)
+    expected=None
+    if kind=='admission':
+        record=db.get(Admission,record_id)
+        if record:
+            if (template,event) in (('application_received','ack'),('admission_rejected','rejected')):
+                expected=record.email
+            elif template=='admin_application' and event=='admin':expected=config().admin
+            elif (template=='admission_approved' and event=='approved') or (template=='activation_resend' and re.fullmatch(r'activation:[a-f0-9]+',event)):
+                student=db.get(Student,record.student_id) if record.student_id else None
+                user=db.get(User,student.user_id) if student else None
+                if user and user.email.lower()==record.email.lower():expected=user.email
+    elif kind=='inquiry':
+        record=db.get(Enquiry,record_id)
+        if record:
+            if template=='inquiry_received' and event=='ack':expected=record.email
+            elif template=='admin_inquiry' and event=='admin':expected=config().admin
+    elif kind=='user' and template=='password_reset' and re.fullmatch(r'reset:[0-9]+',event):
+        user=db.get(User,record_id);token=db.get(AccountToken,int(event.split(':')[1]))
+        if user and user.active and user.account_status=='ACTIVE' and token and token.user_id==user.id and token.purpose=='reset':expected=user.email
+    if not expected or normalized!=expected.lower():
+        raise MailConfigurationError('Email recipient does not match its saved event')
+
+
 def queue(db,event_key,recipient,template,data):
+    if recipient_policy()=='public':authorize_recipient(db,event_key,recipient,template)
     existing=db.scalar(select(EmailOutbox).where(EmailOutbox.event_key==event_key))
     if existing:return existing
     payload=render(template,data)
@@ -179,9 +220,13 @@ def smtp_connection(cfg):
     except Exception:
         smtp.close();raise
 
-def deliver(row,cfg):
+def deliver(row,cfg,db=None):
+    policy=recipient_policy()
+    if policy=='public':
+        if db is None:raise MailConfigurationError('Recipient authorization database required')
+        authorize_recipient(db,row.event_key,row.recipient,row.template)
     allowlist={v.strip().lower() for v in os.getenv('EMAIL_RECIPIENT_ALLOWLIST','').split(',') if v.strip()}
-    if cfg.mode in ('smtp','brevo') and allowlist and row.recipient.lower() not in allowlist:
+    if policy=='allowlist' and cfg.mode in ('smtp','brevo') and allowlist and row.recipient.lower() not in allowlist:
         raise MailConfigurationError('Recipient is outside the hosted test allowlist')
     if cfg.mode=='brevo':return deliver_brevo(row,cfg)
     message=build_message(row,cfg)

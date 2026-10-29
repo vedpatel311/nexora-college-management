@@ -24,6 +24,13 @@ def retry(job_id:int,user=Depends(admin),db=Depends(get_db)):
     row=db.scalar(select(EmailOutbox).where(EmailOutbox.id==job_id).with_for_update())
     if not row:raise HTTPException(404,'Email job not found')
     if row.status!='FAILED':raise HTTPException(409,'Only failed email jobs can be retried')
+    if mail_service.recipient_policy()=='public':
+        try:mail_service.authorize_recipient(db,row.event_key,row.recipient,row.template)
+        except mail_service.MailConfigurationError:raise HTTPException(409,'Saved email recipient requires administrative review') from None
+    if row.event_key.startswith('admission:'):
+        from .models import Admission,AdmissionHistory
+        record=db.get(Admission,int(row.event_key.split(':')[1]))
+        if record:db.add(AdmissionHistory(admission_id=record.id,reference=record.reference,previous_status=record.status,new_status=record.status,admin_id=user.id,reason=f'Email job {row.id} retry queued'))
     row.status='QUEUED';row.available_at=utcnow();row.retry_limit=row.attempts+int(os.getenv('EMAIL_MAX_ATTEMPTS','5'));row.last_error=None;row.delivery_mode=mail_service.config().mode
     db.commit();return {'queued':True}
 

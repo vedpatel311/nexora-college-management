@@ -112,10 +112,11 @@ def validate_production():
     processing=os.getenv('EMAIL_PROCESSING','opportunistic' if platform()=='render' else 'worker')
     if processing not in ('worker','opportunistic','manual'):problems.append('Invalid EMAIL_PROCESSING strategy')
     if platform()=='render' and processing!='opportunistic':problems.append('Render Free uses opportunistic email processing')
-    # The public development site is deliberately limited to approved testers.
-    if not os.getenv('EMAIL_RECIPIENT_ALLOWLIST', '').strip():
+    policy=os.getenv('EMAIL_RECIPIENT_POLICY','allowlist').lower()
+    if policy not in ('allowlist','public'):problems.append('Invalid EMAIL_RECIPIENT_POLICY')
+    if policy=='allowlist' and not os.getenv('EMAIL_RECIPIENT_ALLOWLIST', '').strip():
         problems.append('Set EMAIL_RECIPIENT_ALLOWLIST to approved tester/admin addresses')
-    else:
+    elif os.getenv('EMAIL_RECIPIENT_ALLOWLIST','').strip():
         from email_validator import validate_email
         try:
             for address in os.environ['EMAIL_RECIPIENT_ALLOWLIST'].split(','):

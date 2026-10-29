@@ -47,7 +47,9 @@ def bootstrap_environment(factory):
             p=extract_parameters(encoded)
             if not (2<=len(name)<=120 and p.type==Type.ID and p.version==19 and p.memory_cost>=65536 and p.time_cost>=3 and p.salt_len>=16 and p.hash_len>=32):raise ValueError()
             allowlist={v.strip().lower() for v in os.getenv('EMAIL_RECIPIENT_ALLOWLIST','').split(',')}
-            if email not in allowlist:raise ValueError()
+            from .mail_service import recipient_policy,config
+            if recipient_policy()=='allowlist' and email not in allowlist:raise ValueError()
+            if recipient_policy()=='public' and email!=config().admin.lower():raise ValueError()
         except Exception:raise RuntimeError('Initial admin settings require a valid name, allowlisted email and strong Argon2id hash') from None
         user=User(name=name,email=email,password_hash=encoded,role='admin',active=True,account_status='ACTIVE')
         db.add(user);db.flush()
