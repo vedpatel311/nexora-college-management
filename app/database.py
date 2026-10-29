@@ -2,12 +2,15 @@ import os
 from dotenv import load_dotenv
 from sqlalchemy import create_engine
 from sqlalchemy.orm import DeclarativeBase, sessionmaker
-from .settings import database_url, production
+from .settings import database_url, production,platform
 if not production():
     load_dotenv()
 DATABASE_URL = database_url()
-engine = create_engine(DATABASE_URL, pool_pre_ping=True, pool_recycle=280, hide_parameters=True,
-                       **({'connect_args': {'connect_timeout': 10}} if DATABASE_URL.drivername == 'mysql+pymysql' else {}))
+from .tls import mysql_connect_args
+connect_args=mysql_connect_args(DATABASE_URL,require_tls=production() and platform()=='render')
+engine_url=DATABASE_URL.difference_update_query(['ssl_ca','ssl_verify_cert','ssl_verify_identity']) if 'ssl' in connect_args else DATABASE_URL
+engine = create_engine(engine_url, pool_pre_ping=True, pool_recycle=280, hide_parameters=True,connect_args=connect_args,
+                       **({'pool_size':3,'max_overflow':2,'pool_timeout':5} if DATABASE_URL.drivername=='mysql+pymysql' else {}))
 SessionLocal = sessionmaker(bind=engine, autoflush=False, expire_on_commit=False)
 class Base(DeclarativeBase):
     pass

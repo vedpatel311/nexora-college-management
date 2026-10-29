@@ -30,8 +30,9 @@ def retry(job_id:int,user=Depends(admin),db=Depends(get_db)):
 @router.get('/email-configuration')
 def configuration(user=Depends(admin)):
     cfg=mail_service.config()
-    missing=[key for key in ('SMTP_USERNAME','SMTP_PASSWORD','MAIL_FROM_EMAIL','ADMISSIONS_ADMIN_EMAIL') if not os.getenv(key)]
-    return {'mode':cfg.mode,'enabled':cfg.enabled,'smtp_configured':not missing,'missing_settings':missing,'capture_notice':'SENT with capture mode means recorded locally; no email is transmitted. SMTP acceptance does not guarantee inbox delivery.'}
+    required=('BREVO_API_KEY','MAIL_FROM_EMAIL','ADMISSIONS_ADMIN_EMAIL') if cfg.mode=='brevo' else ('SMTP_USERNAME','SMTP_PASSWORD','MAIL_FROM_EMAIL','ADMISSIONS_ADMIN_EMAIL')
+    missing=[key for key in required if not os.getenv(key)]
+    return {'mode':cfg.mode,'enabled':cfg.enabled,'smtp_configured':cfg.mode=='smtp' and not missing,'https_configured':cfg.mode=='brevo' and not missing,'missing_settings':missing,'capture_notice':'SENT means accepted by the selected provider, not proven inbox delivery. Capture mode saves locally only. Free hosting may delay processing while asleep.'}
 
 @router.get('/notifications')
 def notifications(user=Depends(admin),db=Depends(get_db)):

@@ -30,6 +30,13 @@ def upgrade():
         acquired = False
         try:
             if mysql:
+                from .settings import platform,production
+                if production() and platform()=='render':
+                    version=connection.scalar(text('SELECT VERSION()'))
+                    cipher=connection.execute(text("SHOW SESSION STATUS LIKE 'Ssl_cipher'")).first()
+                    if not str(version).startswith('8.') or not cipher or not cipher[1]:
+                        raise RuntimeError('Hosted startup requires MySQL 8 and negotiated verified TLS')
+                    connection.commit()
                 acquired = connection.scalar(text("SELECT GET_LOCK('nexora_schema_migration',30)")) == 1
                 connection.commit()
                 if not acquired:

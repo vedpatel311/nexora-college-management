@@ -15,5 +15,7 @@ COPY --chown=nexora:nexora frontend ./frontend
 COPY --chown=nexora:nexora migrations ./migrations
 COPY --chown=nexora:nexora alembic.ini ./alembic.ini
 USER nexora
-# Railway supplies PORT. No reload, migration, seed or embedded secret at startup.
+# Default Railway command; Render overrides with app.runtime render-web, which
+# validates production/TLS, migrates under a DB lock and bootstraps once.
+# Both use PORT, no reload, and no embedded credentials or local data.
 CMD ["python", "-m", "app.runtime", "web"]

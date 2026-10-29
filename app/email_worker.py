@@ -30,11 +30,15 @@ def process_one(factory=SessionLocal):
     try:
         cfg=mail_service.config()
         cfg.mode=job.delivery_mode or cfg.mode
-        if cfg.mode=='smtp':
+        if cfg.mode in ('smtp','brevo'):
             from .security import rate_limit
             from fastapi import HTTPException
             with factory() as db:
-                try:rate_limit(db,'smtp_send_global','site',int(os.getenv('EMAIL_SENDS_PER_HOUR','100')),3600)
+                try:
+                    rate_limit(db,'smtp_send_global','site',int(os.getenv('EMAIL_SENDS_PER_HOUR','100')),3600)
+                    # Separate UTC dates avoid a first-use 24h window straddling
+                    # two provider quota days. Other account traffic still counts.
+                    rate_limit(db,'email_send_daily',now.date().isoformat(),int(os.getenv('EMAIL_SENDS_PER_DAY','250')),86400)
                 except HTTPException as exc:
                     if exc.status_code!=429:raise
                     raise mail_service.MailRateLimitError(int(exc.headers['Retry-After'])) from None
@@ -42,12 +46,13 @@ def process_one(factory=SessionLocal):
         values.update(status='SENT',sent_at=now,delivery_mode=mode,last_error=None)
     except Exception as exc:
         throttled=isinstance(exc,mail_service.MailRateLimitError)
-        permanent=isinstance(exc,(mail_service.MailConfigurationError,smtplib.SMTPAuthenticationError))
+        permanent=isinstance(exc,(mail_service.MailConfigurationError,smtplib.SMTPAuthenticationError)) or (isinstance(exc,mail_service.MailHTTPError) and exc.permanent)
         code=getattr(exc,'smtp_code',0)
         if code and code>=500:permanent=True
         retry=throttled or (not permanent and job.attempts<job.retry_limit)
         error='Email configuration requires attention' if isinstance(exc,mail_service.MailConfigurationError) else 'SMTP authentication failed' if isinstance(exc,smtplib.SMTPAuthenticationError) else 'Email transport failed; retry scheduled' if retry else 'Email delivery failed; administrative review required'
-        values.update(status='QUEUED' if retry else 'FAILED',last_error=error,available_at=now+timedelta(seconds=exc.retry_after+1 if throttled else min(3600,30*2**(job.attempts-1))))
+        delay=exc.retry_after+1 if throttled else (getattr(exc,'retry_after',None) or min(3600,30*2**(job.attempts-1)))
+        values.update(status='QUEUED' if retry else 'FAILED',last_error=error,available_at=now+timedelta(seconds=delay))
         if throttled:values['attempts']=job.attempts-1
     with factory.begin() as db:
         db.execute(update(EmailOutbox).where(EmailOutbox.id==job.id,EmailOutbox.status=='SENDING',EmailOutbox.claim_id==job.claim_id).values(**values))

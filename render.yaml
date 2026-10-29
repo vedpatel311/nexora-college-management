@@ -1,0 +1,53 @@
+services:
+  - type: web
+    name: nexora-cms
+    runtime: docker
+    plan: free
+    branch: main
+    autoDeployTrigger: checksPass
+    dockerfilePath: ./Dockerfile
+    dockerCommand: python -m app.runtime render-web
+    healthCheckPath: /api/health
+    envVars:
+      - key: APP_ENV
+        value: production
+      - key: DEPLOYMENT_PLATFORM
+        value: render
+      - key: SESSION_SECURE
+        value: 'true'
+      - key: DATABASE_URL
+        sync: false
+      - key: MYSQL_SSL_CA_PEM
+        sync: false
+      - key: MAIL_ENCRYPTION_KEY
+        sync: false
+      - key: EMAIL_MODE
+        value: brevo
+      - key: EMAIL_ENABLED
+        value: 'true'
+      - key: EMAIL_PROCESSING
+        value: opportunistic
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM_EMAIL
+        sync: false
+      - key: ADMISSIONS_ADMIN_EMAIL
+        sync: false
+      - key: EMAIL_RECIPIENT_ALLOWLIST
+        sync: false
+      - key: EMAIL_SENDS_PER_HOUR
+        value: '30'
+      - key: EMAIL_SENDS_PER_DAY
+        value: '250'
+      - key: WEB_THREAD_TOKENS
+        value: '4'
+      - key: BOOTSTRAP_ADMIN_ENABLED
+        value: 'true'
+      - key: BOOTSTRAP_ADMIN_NAME
+        value: Nexora Administrator
+      - key: BOOTSTRAP_ADMIN_EMAIL
+        sync: false
+      - key: BOOTSTRAP_ADMIN_PASSWORD_HASH
+        sync: false
+# No worker, disk, paid resource or managed database is provisioned here.
+# Paste Aiven's CA PEM privately in the setup form before approving deployment.

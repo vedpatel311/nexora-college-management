@@ -2,6 +2,16 @@
 
 Nexora uses vanilla HTML/CSS/JavaScript, FastAPI, SQLAlchemy and MySQL 8 with PyMySQL. Session authentication, role checks, migrations, admissions and the academic workflows described below are implemented. This is an evolving local development system, not a deployment-ready product.
 
+## Render Free + Aiven Free preparation
+
+The [Render Free guide](docs/RENDER_FREE_DEPLOYMENT.md), `.env.render.example` and `render.yaml` define a production-mode test deployment: one Free web service, a separate Aiven MySQL Free database with verified TLS, Brevo HTTPS email, and bounded opportunistic outbox processing. No paid worker/disk is required or provisioned. Gmail SMTP and Railway support remain available.
+
+Render's command is `python -m app.runtime render-web`. It validates platform metadata/security/TLS, runs locked non-destructive migrations and performs a one-time private admin bootstrap from an Argon2id hash before opening the listener. Repeated starts preserve changed passwords and existing records. Exact host/canonical URLs default to Render's own metadata; no development-mode bypass or fake Railway flags are used.
+
+**132 tests pass**, plus public JS checks and a locally built Linux ARM64 Docker production integration test against disposable TLS-required MySQL 8.4. The test covered migrations/bootstrap, admissions, CSRF, enrollment, activation/login/roles and restart persistence. Local MySQL/.env were not changed or copied. The user approved committing/pushing this package on 29 October 2026 after another security review and test run. GitHub Actions repeats the checks for each pushed commit; a green result is required before any deployment. Render remains **undeployed**.
+
+Email can be delayed while Render sleeps or until another real request triggers a batch; provider acceptance is not proof of inbox delivery. Brevo Free sender approval/rewriting and daily quotas, Aiven inactivity/storage limits and encrypted backup requirements are documented in the guide. Real hosted credentials, sender approval and live browser/inbox checks remain launch blockers. The older Railway/manual-release instructions below are a retained alternative; the Render configuration uses tested automatic updates from `main` after CI passes.
+
 ## Railway hosted test preparation
 
 See [the audit and exact GitHub/Railway runbook](docs/RAILWAY_DEPLOYMENT.md) and `.env.production.example`. No repository/account/hosting change or deployment has been performed. Local MySQL data and private `.env` remain separate and must not be uploaded.

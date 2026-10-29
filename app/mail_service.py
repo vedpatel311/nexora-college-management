@@ -3,6 +3,8 @@ import json
 import os
 import ssl
 import smtplib
+import hashlib
+import httpx
 from dataclasses import dataclass
 from email.message import EmailMessage
 from email.utils import formataddr
@@ -17,6 +19,9 @@ ROOT=Path(__file__).resolve().parent.parent
 class MailConfigurationError(Exception):pass
 class MailRateLimitError(Exception):
     def __init__(self,retry_after):self.retry_after=retry_after
+class MailHTTPError(Exception):
+    def __init__(self,permanent=False,retry_after=None):
+        self.permanent=permanent;self.retry_after=retry_after
 
 @dataclass
 class MailConfig:
@@ -38,7 +43,8 @@ def config():
     return MailConfig(mode=os.getenv('EMAIL_MODE','capture').lower(),enabled=os.getenv('EMAIL_ENABLED','false').lower()=='true',host=os.getenv('SMTP_HOST','smtp.gmail.com'),port=port,username=os.getenv('SMTP_USERNAME',''),password=os.getenv('SMTP_PASSWORD',''),starttls=os.getenv('SMTP_USE_STARTTLS','true').lower()=='true',sender=os.getenv('MAIL_FROM_EMAIL') or 'admissions@nexora.example',sender_name=os.getenv('MAIL_FROM_NAME','Nexora College Admissions'),admin=os.getenv('ADMISSIONS_ADMIN_EMAIL') or 'admissions@nexora.example',capture_dir=Path(os.getenv('EMAIL_CAPTURE_DIR',str(ROOT/'.local/mail-capture'))))
 
 def base_url():
-    value=os.getenv('PUBLIC_BASE_URL','http://127.0.0.1:8002').rstrip('/')
+    from .settings import public_url
+    value=public_url()
     url=urlsplit(value)
     if url.scheme not in ('http','https') or not url.hostname or url.username or url.password or url.query or url.fragment:
         raise MailConfigurationError('Invalid PUBLIC_BASE_URL')
@@ -127,6 +133,43 @@ def validate_smtp(cfg):
     if cfg.host!='smtp.gmail.com' or cfg.port!=587 or not cfg.starttls:
         raise MailConfigurationError('Gmail SMTP requires smtp.gmail.com:587 with STARTTLS')
 
+def validate_brevo(cfg,require_enabled=True):
+    if cfg.mode!='brevo' or (require_enabled and not cfg.enabled):raise MailConfigurationError('HTTPS email sending is not enabled')
+    if not os.getenv('BREVO_API_KEY'):raise MailConfigurationError('Brevo API configuration missing')
+    from email_validator import validate_email
+    try:
+        for name in ('MAIL_FROM_EMAIL','ADMISSIONS_ADMIN_EMAIL'):
+            validate_email(os.environ[name],check_deliverability=False)
+    except Exception:raise MailConfigurationError('Verified sender/admin addresses required') from None
+
+def deliver_brevo(row,cfg):
+    validate_brevo(cfg)
+    data=payload(row)
+    # Stable across retries/restarts; no applicant data or token in this key.
+    identity=hashlib.sha256(base_url().encode()).hexdigest()[:16]+f'-outbox-{row.id}'
+    body={'sender':{'name':cfg.sender_name,'email':cfg.sender},'to':[{'email':row.recipient}],
+          'subject':data['subject'],'htmlContent':data['html'],'textContent':data['text'],
+          'headers':{'IdempotencyKey':identity}}
+    # Fixed endpoint, HTTPS verification on, no redirects, no transport debug.
+    with httpx.Client(timeout=httpx.Timeout(2.0,connect=1.0,pool=1.0),follow_redirects=False,trust_env=False) as client:
+        response=client.post('https://api.brevo.com/v3/smtp/email',headers={'api-key':os.environ['BREVO_API_KEY'],'accept':'application/json'},json=body)
+    if response.status_code==201:
+        try:
+            if not response.json().get('messageId'):raise ValueError()
+        except Exception:raise MailHTTPError() from None
+        return 'brevo'
+    # Provider confirms the same idempotency key was accepted previously.
+    if response.status_code==400:
+        try:
+            detail=response.json()
+            if detail.get('code')=='duplicate_parameter' and 'idempotenc' in detail.get('message','').lower():return 'brevo'
+        except Exception:pass
+    retry_after=None
+    if response.status_code==429:
+        try:retry_after=min(86400,max(30,int(response.headers.get('retry-after','60'))))
+        except ValueError:retry_after=60
+    raise MailHTTPError(permanent=400<=response.status_code<500 and response.status_code not in (408,409,429),retry_after=retry_after)
+
 def smtp_connection(cfg):
     validate_smtp(cfg)
     smtp=smtplib.SMTP(cfg.host,cfg.port,timeout=30)
@@ -138,8 +181,9 @@ def smtp_connection(cfg):
 
 def deliver(row,cfg):
     allowlist={v.strip().lower() for v in os.getenv('EMAIL_RECIPIENT_ALLOWLIST','').split(',') if v.strip()}
-    if cfg.mode=='smtp' and allowlist and row.recipient.lower() not in allowlist:
+    if cfg.mode in ('smtp','brevo') and allowlist and row.recipient.lower() not in allowlist:
         raise MailConfigurationError('Recipient is outside the hosted test allowlist')
+    if cfg.mode=='brevo':return deliver_brevo(row,cfg)
     message=build_message(row,cfg)
     if cfg.mode=='capture':
         cfg.capture_dir.mkdir(mode=0o700,parents=True,exist_ok=True)

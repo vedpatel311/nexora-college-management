@@ -70,4 +70,6 @@ jobs:
           test "$ready" = true
           curl --fail --silent http://127.0.0.1:8123/assets/js/admissions.js >/dev/null
           curl --fail --silent http://127.0.0.1:8123/courses/bca >/dev/null
+      - name: Render production startup, verified TLS and admissions (isolated Docker only)
+        run: python -m scripts.verify_render_image --image nexora-ci
 # Deliberately no Railway CLI/token, deploy job or deployment webhook.

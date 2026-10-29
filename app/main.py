@@ -20,7 +20,23 @@ from .settings import validate_production,production
 @asynccontextmanager
 async def lifespan(app):
     validate_production()
-    yield
+    from .database import SessionLocal
+    from .settings import platform
+    processor=None;limiter=None;previous_tokens=None
+    if production() and platform()=='render':
+        import anyio.to_thread
+        limiter=anyio.to_thread.current_default_thread_limiter()
+        previous_tokens=limiter.total_tokens;limiter.total_tokens=int(os.getenv('WEB_THREAD_TOKENS','4'))
+    if os.getenv('EMAIL_PROCESSING','opportunistic' if platform()=='render' else 'worker')=='opportunistic':
+        from .opportunistic_mail import OpportunisticMailer
+        processor=OpportunisticMailer(SessionLocal)
+    app.state.email_processor=processor
+    if processor:processor.kick()
+    try:yield
+    finally:
+        if processor:await processor.close()
+        app.state.email_processor=None
+        if limiter:limiter.total_tokens=previous_tokens
 app = FastAPI(title='Nexora CMS API', version='0.1.0', lifespan=lifespan,
               docs_url=None if production() else '/docs', redoc_url=None if production() else '/redoc',
               openapi_url=None if production() else '/openapi.json')

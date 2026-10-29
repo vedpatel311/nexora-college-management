@@ -127,3 +127,18 @@ See `design/STAGE_REPORT.md` for page coverage, endpoints, files, verified behav
 - [ ] User creates private repository/new Railway test services and configures domain/variables/SMTP-eligible plan.
 - [ ] Verify fresh MySQL migrations and application image on hosted Linux; no local records imported.
 - [ ] Bootstrap private accounts and run live HTTPS, browser, role, mail/recovery and persistence acceptance tests before sharing.
+
+## Render Free / Aiven Free production-mode test preparation
+
+- [x] Inspect existing configuration and official Render/Aiven/Brevo limits; preserve local data, schemas, auth and Railway/local SMTP.
+- [x] Validated Render metadata/canonical HTTPS/hosts, conservative proxy identity and explicit trusted-network traversal.
+- [x] Required verified Aiven CA/hostname/TLS 1.2+, bounded connection pool and MySQL 8/encryption startup check.
+- [x] Brevo HTTPS transport with encrypted durable jobs, HTML/plain templates, idempotency key, sanitized retries, recipient and hourly/daily budgets.
+- [x] Request/startup-triggered single-flight bounded drains; no permanent keepalive loop, public cron endpoint, paid worker or delivery guarantee.
+- [x] Locked migration startup and one-time Argon2id-hash admin bootstrap; no account overwrite or public bootstrap endpoint.
+- [x] Free Render Blueprint, exact environment template, setup/backup/limits guide and retained Railway Docker default.
+- [x] 132 backend tests and local Docker build/production MySQL TLS + admission/activation/role/restart integration checks passed.
+- [x] CI updated for isolated production-image tests; no deployment, paid resource or local MySQL modification.
+- [x] User approved committing/pushing on 29 October 2026; repeat secret/history scans, compatibility checks and full local suite passed before publication.
+- [ ] Live deployment gate: verify the approved main commit's GitHub Actions result before creating/deploying services.
+- [ ] Actual Aiven/Brevo/Render configuration, sender approval, real email delivery and live HTTPS/browser acceptance checks.

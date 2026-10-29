@@ -49,8 +49,8 @@ def normalize_phone(value):
 
 def guard_origin(request):
     origin=request.headers.get('origin')
-    from .settings import production
-    allowed={os.getenv('PUBLIC_BASE_URL','http://127.0.0.1:8002').rstrip('/')}
+    from .settings import production,public_url
+    allowed={public_url()}
     if not production():allowed.add(str(request.base_url).rstrip('/'))
     if request.headers.get('sec-fetch-site')=='cross-site' or (origin and origin.rstrip('/') not in allowed):
         raise HTTPException(403,'Request origin is not permitted')
