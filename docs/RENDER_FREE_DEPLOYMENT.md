@@ -1,5 +1,25 @@
 # Render Free + Aiven MySQL Free: reviewed test-deployment package
 
+## Startup failure diagnostics
+
+Unexpected startup failures report a fixed startup stage, exception types and
+traceback module/function/line locations. They intentionally omit exception
+messages, source lines, local variables, SQL, connection URLs and certificate
+contents. Share these location-only lines when investigating failures; never
+paste environment values. The explicit migration command uses the same reporter.
+
+For the first reported Render `TypeError`, the original production Docker image
+successfully completed verified MySQL TLS, migrations, bootstrap, admissions,
+activation, role checks and restart in disposable containers. The hosted failure
+has **not** been reproduced or identified from the type-only log. Do not assume
+that changing a password, CA, TLS settings or database schema fixes it.
+Before another authorized deployment, privately check that `DATABASE_URL` uses
+`mysql+pymysql`, the Aiven connection hostname/port/database, a URL-encoded raw
+password and only `charset=utf8mb4` as its query setting. Use exactly one CA source
+(`MYSQL_SSL_CA_PEM` containing real multiline PEM, or `MYSQL_SSL_CA` pointing to a
+secret file). Do not share these values or weaken verification. If it still
+fails, location-only startup diagnostics are needed to identify the failing call.
+
 29 October 2026. This is a production-mode **test website**, with free-tier availability limits. The user has approved committing and pushing this package after a repeat audit/test run. That approval does **not** authorize a Render deployment. No Render/Aiven/Brevo account or resource has been created by this implementation, no paid resource is defined, and local MySQL and `.env` remain untouched. Railway and local Gmail SMTP remain supported.
 
 ## What is implemented

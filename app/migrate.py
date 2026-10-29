@@ -25,6 +25,9 @@ def schema_current(db):
 
 def upgrade():
     validate_production()
+    import logging
+    logger = logging.getLogger('nexora.migrate')
+    logger.info('Migration stage: database-connect')
     with engine.connect() as connection:
         mysql = connection.dialect.name == 'mysql'
         acquired = False
@@ -41,6 +44,7 @@ def upgrade():
                 connection.commit()
                 if not acquired:
                     raise RuntimeError('Another migration is running; retry after it finishes')
+            logger.info('Migration stage: alembic-upgrade')
             cfg = alembic_config()
             cfg.attributes['connection'] = connection
             command.upgrade(cfg, 'head')
@@ -55,7 +59,9 @@ def main():
     try:
         upgrade()
         print('Database migrations are at the application head. No account seed or data import was performed.')
-    except Exception:
+    except Exception as exc:
+        from .startup_diagnostics import log_failure
+        log_failure(exc, 'explicit-database-migrations')
         print('Migration failed; deployment must stop. Inspect schema and migration revision privately; no automatic reset or downgrade was attempted.')
         raise SystemExit(1) from None
 

@@ -142,3 +142,5 @@ See `design/STAGE_REPORT.md` for page coverage, endpoints, files, verified behav
 - [x] User approved committing/pushing on 29 October 2026; repeat secret/history scans, compatibility checks and full local suite passed before publication.
 - [ ] Live deployment gate: verify the approved main commit's GitHub Actions result before creating/deploying services.
 - [ ] Actual Aiven/Brevo/Render configuration, sender approval, real email delivery and live HTTPS/browser acceptance checks.
+- [x] Added value-free startup exception locations and stage diagnostics with regression tests after the first hosted TypeError report.
+- [ ] Identify hosted TypeError from safe failing-call evidence; original image passes disposable MySQL production integration. No fix to the underlying hosted exception is claimed yet.
