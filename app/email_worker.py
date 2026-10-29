@@ -53,6 +53,8 @@ def process_one(factory=SessionLocal):
         if code and code>=500:permanent=True
         retry=throttled or (not permanent and job.attempts<job.retry_limit)
         error='Email configuration requires attention' if isinstance(exc,mail_service.MailConfigurationError) else 'SMTP authentication failed' if isinstance(exc,smtplib.SMTPAuthenticationError) else 'Email transport failed; retry scheduled' if retry else 'Email delivery failed; administrative review required'
+        if isinstance(exc,mail_service.MailHTTPError):
+            error=exc.safe_summary()+('; retry scheduled' if retry else '; administrative review required')
         delay=exc.retry_after+1 if throttled else (getattr(exc,'retry_after',None) or min(3600,30*2**(job.attempts-1)))
         values.update(status='QUEUED' if retry else 'FAILED',last_error=error,available_at=now+timedelta(seconds=delay))
         if throttled:values['attempts']=job.attempts-1

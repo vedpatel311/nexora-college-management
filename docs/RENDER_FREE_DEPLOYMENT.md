@@ -213,3 +213,12 @@ failed activation job once only if still FAILED. SENT proves API acceptance only
 not inbox receipt. Sleeping services, provider quotas and sender approval can delay
 or prevent delivery. Existing expired/superseded activation links require the
 separate rate-limited resend action, not new admissions or accounts.
+
+### Safe Brevo rejection diagnostics
+
+Failed/retrying outbox jobs now show the numeric Brevo HTTP status, a fixed error
+category and an allowlisted provider code. Unknown codes become `unrecognized`;
+raw response messages, request payloads, keys and activation links are never
+stored in this field. Old error records are not rewritten. A subsequent authorized
+retry is needed to obtain the new diagnostic; do not retry old superseded activation
+links. HTTP acceptance still does not prove inbox delivery.

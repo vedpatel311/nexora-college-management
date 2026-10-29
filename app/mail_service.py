@@ -21,8 +21,16 @@ class MailConfigurationError(Exception):pass
 class MailRateLimitError(Exception):
     def __init__(self,retry_after):self.retry_after=retry_after
 class MailHTTPError(Exception):
-    def __init__(self,permanent=False,retry_after=None):
+    def __init__(self,permanent=False,retry_after=None,status=None,code='unrecognized'):
         self.permanent=permanent;self.retry_after=retry_after
+        self.status=status if isinstance(status,int) and 100<=status<=599 else None
+        allowed={'unauthorized','permission_denied','invalid_parameter','missing_parameter','out_of_range','duplicate_parameter','method_not_allowed','not_enough_credits','account_under_validation','unrecognized'}
+        self.code=code if isinstance(code,str) and code in allowed else 'unrecognized'
+
+    def safe_summary(self):
+        status=self.status
+        category='authentication' if status==401 else 'permission_or_account_restriction' if status==403 else 'rate_limit' if status==429 else 'provider_unavailable' if status and status>=500 else 'invalid_provider_response' if status==201 else 'request_rejected'
+        return f'Brevo HTTP {status or "unknown"}; category={category}; code={self.code}'
 
 @dataclass
 class MailConfig:
@@ -197,7 +205,7 @@ def deliver_brevo(row,cfg):
     if response.status_code==201:
         try:
             if not response.json().get('messageId'):raise ValueError()
-        except Exception:raise MailHTTPError() from None
+        except Exception:raise MailHTTPError(status=201) from None
         return 'brevo'
     # Provider confirms the same idempotency key was accepted previously.
     if response.status_code==400:
@@ -209,7 +217,11 @@ def deliver_brevo(row,cfg):
     if response.status_code==429:
         try:retry_after=min(86400,max(30,int(response.headers.get('retry-after','60'))))
         except ValueError:retry_after=60
-    raise MailHTTPError(permanent=400<=response.status_code<500 and response.status_code not in (408,409,429),retry_after=retry_after)
+    try:
+        detail=response.json()
+        code=detail.get('code') if isinstance(detail,dict) else None
+    except Exception:code=None
+    raise MailHTTPError(permanent=400<=response.status_code<500 and response.status_code not in (408,409,429),retry_after=retry_after,status=response.status_code,code=code)
 
 def smtp_connection(cfg):
     validate_smtp(cfg)
