@@ -39,7 +39,13 @@ def configuration(user=Depends(admin)):
     cfg=mail_service.config()
     required=('BREVO_API_KEY','MAIL_FROM_EMAIL','ADMISSIONS_ADMIN_EMAIL') if cfg.mode=='brevo' else ('SMTP_USERNAME','SMTP_PASSWORD','MAIL_FROM_EMAIL','ADMISSIONS_ADMIN_EMAIL')
     missing=[key for key in required if not os.getenv(key)]
-    return {'mode':cfg.mode,'enabled':cfg.enabled,'smtp_configured':cfg.mode=='smtp' and not missing,'https_configured':cfg.mode=='brevo' and not missing,'missing_settings':missing,'capture_notice':'SENT means accepted by the selected provider, not proven inbox delivery. Capture mode saves locally only. Free hosting may delay processing while asleep.'}
+    return {'recipient_policy':mail_service.recipient_policy(),'key_status':mail_service.brevo_key_status() if cfg.mode=='brevo' else None,'mode':cfg.mode,'enabled':cfg.enabled,'smtp_configured':cfg.mode=='smtp' and not missing,'https_configured':cfg.mode=='brevo' and not missing,'missing_settings':missing,'capture_notice':'SENT means accepted by the selected provider, not proven inbox delivery. Capture mode saves locally only. Free hosting may delay processing while asleep.'}
+
+@router.post('/email-provider-check')
+def provider_check(user=Depends(admin),db=Depends(get_db)):
+    from .security import rate_limit
+    rate_limit(db,'email_provider_check',str(user.id),3,60)
+    return mail_service.check_brevo_provider()
 
 @router.get('/notifications')
 def notifications(user=Depends(admin),db=Depends(get_db)):

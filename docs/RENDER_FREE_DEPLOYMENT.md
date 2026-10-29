@@ -222,3 +222,30 @@ raw response messages, request payloads, keys and activation links are never
 stored in this field. Old error records are not rewritten. A subsequent authorized
 retry is needed to obtain the new diagnostic; do not retry old superseded activation
 links. HTTP acceptance still does not prove inbox delivery.
+
+### Diagnose authentication without retrying email
+
+Admin → Email Outbox → Check Brevo performs only authenticated GET /v3/account
+and GET /v3/senders against the fixed provider HTTPS endpoint. It cannot send or
+retry email, and does not trigger an opportunistic outbox drain. Admin role, CSRF
+and a three-checks-per-minute limit protect the action. Results contain only key
+format categories, the current recipient policy, numeric HTTP statuses, safe codes,
+a sender-active boolean and a transactional-enabled boolean. Account profile,
+sender lists, key values and raw provider responses are not returned.
+
+Surrounding quotes, whitespace, non-ASCII characters and recognized SMTP-key
+prefixes are rejected before provider access. Unknown key formats are reported,
+not presumed invalid; only the provider can authenticate a key. The sender-active
+check requires sender-read access, and account checks require account-read access;
+a permission failure on those GET endpoints alone does not establish that sending
+permissions are absent.
+
+For confirmed send API HTTP 401 with IP blocking off, privately create a new
+standard Brevo API key in Settings → SMTP & API → API Keys & MCP. Use the
+transactional-email sending permission, plus account/sender read permissions for
+the diagnostic checks. Do not create an SMTP or MCP key. Paste it directly into
+Render BREVO_API_KEY without quotes, whitespace or a header prefix, save and
+redeploy. Keep public policy, sender, encryption key and all DB settings intact.
+Check Brevo again before any email retry. A valid key and active sender do not
+prove an email was delivered. Existing failed jobs remain failed until explicitly
+retried; never retry superseded activation links or create duplicate accounts.

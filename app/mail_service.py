@@ -182,9 +182,52 @@ def validate_smtp(cfg):
     if cfg.host!='smtp.gmail.com' or cfg.port!=587 or not cfg.starttls:
         raise MailConfigurationError('Gmail SMTP requires smtp.gmail.com:587 with STARTTLS')
 
+def brevo_key_status():
+    key=os.getenv('BREVO_API_KEY','')
+    if not key:return 'missing'
+    if key[0:1] in ('"',"'") or key[-1:] in ('"',"'"):return 'surrounding_quotes'
+    if any(c.isspace() for c in key):return 'whitespace'
+    if not key.isascii():return 'non_ascii'
+    if key.startswith('xsmtpsib-'):return 'smtp_key'
+    return 'plausible_api_key' if key.startswith('xkeysib-') else 'unrecognized_format'
+
+
+def check_brevo_provider():
+    """Read-only provider probes. Never return raw account/sender/error data."""
+    result={'key_status':brevo_key_status(),'recipient_policy':recipient_policy(),
+            'account_http':None,'senders_http':None,'authenticated':False,
+            'sender_active':None,'transactional_enabled':None,'errors':[]}
+    if result['key_status'] not in ('plausible_api_key','unrecognized_format'):return result
+    cfg=config()
+    if cfg.mode!='brevo':
+        result['errors'].append('Brevo mode is not selected');return result
+    with httpx.Client(timeout=httpx.Timeout(3.0,connect=2.0),follow_redirects=False,trust_env=False) as client:
+        for resource in ('account','senders'):
+            try:
+                response=client.get('https://api.brevo.com/v3/'+resource,
+                    headers={'api-key':os.environ['BREVO_API_KEY'],'accept':'application/json'})
+                result[resource+'_http']=response.status_code
+                if response.status_code!=200:
+                    try:data=response.json();code=data.get('code') if isinstance(data,dict) else None
+                    except Exception:code=None
+                    result['errors'].append(MailHTTPError(status=response.status_code,code=code).safe_summary())
+                    continue
+                result['authenticated']=True
+                data=response.json()
+                if resource=='account':
+                    enabled=data.get('relay',{}).get('enabled')
+                    result['transactional_enabled']=enabled if isinstance(enabled,bool) else None
+                else:
+                    result['sender_active']=any(isinstance(row,dict) and str(row.get('email','')).lower()==cfg.sender.lower() and row.get('active') is True for row in data.get('senders',[]))
+            except Exception:
+                result['errors'].append('Provider '+resource+' check unavailable')
+    return result
+
+
 def validate_brevo(cfg,require_enabled=True):
     if cfg.mode!='brevo' or (require_enabled and not cfg.enabled):raise MailConfigurationError('HTTPS email sending is not enabled')
-    if not os.getenv('BREVO_API_KEY'):raise MailConfigurationError('Brevo API configuration missing')
+    if brevo_key_status()=='missing' or (require_enabled and brevo_key_status() not in ('plausible_api_key','unrecognized_format')):
+        raise MailConfigurationError('Brevo API key has invalid private configuration')
     from email_validator import validate_email
     try:
         for name in ('MAIL_FROM_EMAIL','ADMISSIONS_ADMIN_EMAIL'):

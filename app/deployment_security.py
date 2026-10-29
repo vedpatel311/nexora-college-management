@@ -87,7 +87,7 @@ class DeploymentSecurity(BaseHTTPMiddleware):
         log.info('request id=%s method=%s route=%s status=%d elapsed_ms=%d', request_id, request.method,
                  getattr(route, 'path', 'unmatched'), response.status_code, int((time.monotonic()-started)*1000))
         processor=getattr(request.app.state,'email_processor',None)
-        if processor and response.status_code<400 and not request.url.path.startswith(('/assets/','/api/health')):
+        if processor and response.status_code<400 and not request.url.path.startswith(('/assets/','/api/health','/api/admin/email-provider-check')):
             processor.kick()
         return response
 

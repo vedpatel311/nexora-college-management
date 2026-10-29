@@ -148,3 +148,6 @@ See `design/STAGE_REPORT.md` for page coverage, endpoints, files, verified behav
 - [x] Public transactional recipient policy with saved-record authorization, optional staging allowlist, retry audit and unknown-recipient security regression tests.
 - [ ] Confirm hosted public policy, actual Brevo acceptance/mailbox delivery and one retry of the existing failed activation email.
 - [x] Public email release verification: 148 pytest tests, both JS suites, Docker build, production verified-TLS/startup/restart integration and mocked HTTPS delivery without an allowlist passed.
+
+- [x] Brevo key-format validation and Admin-only, CSRF-protected, rate-limited account/sender probes; no mail sends or automatic drains from the check endpoint. 168 regression tests pass.
+- [ ] Live replacement of rejected Brevo credential and authenticated sender verification; no provider acceptance/inbox delivery claimed.
