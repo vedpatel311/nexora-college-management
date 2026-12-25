@@ -86,9 +86,9 @@ def student_overview(user=Depends(student_role), db: Session=Depends(get_db)):
 
 @router.get('/student/profile')
 def profile(user=Depends(student_role), db: Session=Depends(get_db)):
-    student = own_student(db,user)
-    programme = db.get(Programme, student.programme_id) if student else None
-    return {'name':user.name,'email':user.email,'enrollment_no':student.enrollment_no if student else None,'semester':student.semester if student else None,'programme':programme.name if programme else None}
+    from .student_service import own_student,profile as student_profile
+    from .student_schemas import StudentProfile
+    return StudentProfile.model_validate(student_profile(db,own_student(db,user))).model_dump()
 
 @router.get('/student/{section}')
 def student_section(section: str, user=Depends(student_role), db: Session=Depends(get_db)):

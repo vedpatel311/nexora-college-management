@@ -17,7 +17,7 @@ function recordTable(rows){
   return table(keys.map(k=>k.replaceAll('_',' ')),rows.map(row=>keys.map(k=>esc(typeof row[k]==='boolean'?(row[k]?'Yes':'No'):row[k]))));
 }
 const adminLinks={dashboard:'Dashboard',admissions:'Admissions',students:'Students',faculty:'Faculty',programmes:'Programmes / Semesters',subjects:'Subjects',assignments:'Faculty Assignments',lectures:'Timetable',attendance:'Attendance Oversight',exams:'Examinations','hall-tickets':'Hall Tickets',assessments:'Assessments',marks:'Review / Publish Results',fees:'Fees Records',notices:'Notices',enquiries:'Contact Enquiries',courses:'Public Course Information',contact:'Contact Configuration','email-outbox':'Email Outbox',notifications:'Notifications','admission-cycles':'Admission Cycles'};
-const facultyLinks={dashboard:'Dashboard',subjects:'My Subjects',lectures:'My Timetable',roster:'Student Rosters',attendance:'Attendance Entry',assessments:'Marks Entry',marks:'Submission Status',notices:'Notices'};
+const facultyLinks={dashboard:'Dashboard',subjects:'My Subjects',lectures:'My Timetable',students:'Student Directory',roster:'Student Rosters',attendance:'Attendance Entry',assessments:'Marks Entry',marks:'Submission Status',notices:'Notices'};
 function panel(title,content,url){return `<section class="academic-panel"><header class="panel-title"><h2>${esc(title)}</h2></header><div class="panel-table">${content}</div>${url?`<footer><a href="${url}">View All</a></footer>`:''}</section>`;}
 function formField(name,label,type='text',options={}){
   const attrs=Object.entries(options).filter(([k])=>!['choices','optional'].includes(k)).map(([k,v])=>`${k}="${esc(v)}"`).join(' ');
@@ -169,13 +169,14 @@ async function load(){
     csrf=user.csrf_token;document.querySelector('.erp-logo').href='/portal/'+role;const expected=location.pathname.split('/')[2];if(role!==expected){location.replace('/portal/'+role);return;}section=location.pathname.split('/')[3]||'dashboard';
     $('#account-name').textContent=user.name;const links=role==='admin'?adminLinks:facultyLinks;if(!links[section])throw new Error('Page not found.');
     const nav=$('#staff-navigation');nav.innerHTML=Object.entries(links).map(([key,label])=>`<a href="/portal/${role}${key==='dashboard'?'':'/'+key}" ${section===key?'aria-current="page"':''}>${esc(label)}</a>`).join('');nav.hidden=innerWidth<900;
+    matchMedia('(min-width:900px)').addEventListener('change',event=>{nav.hidden=!event.matches;$('#nav-toggle').setAttribute('aria-expanded',String(!nav.hidden));});
     $('#nav-toggle').setAttribute('aria-controls','staff-navigation');$('#nav-toggle').setAttribute('aria-expanded',String(!nav.hidden));$('#nav-toggle').addEventListener('click',()=>{nav.hidden=!nav.hidden;$('#nav-toggle').setAttribute('aria-expanded',String(!nav.hidden));});
     document.addEventListener('keydown',event=>{if(event.key==='Escape'){nav.hidden=true;$('#nav-toggle').setAttribute('aria-expanded','false');$('#nav-toggle').focus();}});
     $('#logout').addEventListener('click',async()=>{try{await post('/api/auth/logout',{});location.replace('/login');}catch(error){$('#page-status').textContent=error.message;}});
     const title=section==='dashboard'?(role==='admin'?'Admin Dashboard':'Faculty Dashboard'):links[section];$('#page-title').textContent=title;document.title=title+' | Nexora';
     if(section==='dashboard')await renderDashboard();else{
       $('#staff-dashboard').hidden=true;$('#staff-panel').hidden=false;$('#staff-title').textContent=title;
-      if(role==='faculty')await facultySection();else if(section==='admissions')await renderAdmissions();else if(section==='enquiries')await window.NexoraAdmissions.mount({api,post,esc,table},'enquiries');else if(['email-outbox','notifications','admission-cycles'].includes(section))await window.NexoraAdmissionTools.mount({api,post,esc,table,bindForm,formField},section);else{await adminForm();await refreshTable();}
+      if(role==='faculty'&&section==='students')await window.NexoraStudents.mountFaculty({api,post,esc,table});else if(role==='faculty')await facultySection();else if(section==='students')await window.NexoraStudents.mountAdmin({api,post,esc,table});else if(section==='admissions')await renderAdmissions();else if(section==='enquiries')await window.NexoraAdmissions.mount({api,post,esc,table},'enquiries');else if(['email-outbox','notifications','admission-cycles'].includes(section))await window.NexoraAdmissionTools.mount({api,post,esc,table,bindForm,formField},section);else{await adminForm();await refreshTable();}
     }
   }catch(error){$('#page-status').textContent=error.message;}
 }

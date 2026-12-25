@@ -151,3 +151,15 @@ See `design/STAGE_REPORT.md` for page coverage, endpoints, files, verified behav
 
 - [x] Brevo key-format validation and Admin-only, CSRF-protected, rate-limited account/sender probes; no mail sends or automatic drains from the check endpoint. 168 regression tests pass.
 - [ ] Live replacement of rejected Brevo credential and authenticated sender verification; no provider acceptance/inbox delivery claimed.
+
+
+## Student management — 11 November 2026 (unpublished)
+- [x] Discovery: verified 168-test baseline, existing identifiers, admission/activation flow, academic role scopes and Alembic conventions.
+- [x] Additive migration 0016: optional student metadata, database constraints/indexes, versioning, student audit; existing identity data retained.
+- [x] Admin directory/detail, filters/sort/pagination, correction/verification/lifecycle controls, counts, CSV and history.
+- [x] Owned Student contact editing and assignment-scoped Faculty academic directory.
+- [x] Explicit, idempotent legacy reconciliation; no bulk repairs, duplicate credentials, account resets or email retries.
+- [x] Browser checks with synthetic data at desktop/tablet/mobile sizes; profile persistence, errors, XSS, CSV, keyboard Escape, privacy and screenshots.
+- [x] Docker build and production-mode MySQL/TLS/admissions/student API/restart checks; populated 0015→0016 MySQL upgrade preserves legacy identity/admission data.
+- [ ] Release only after explicit “Commit and deploy Nexora”; hosted database migration/live acceptance remain pending by design.
+- [x] Final validation: 199 Python tests (168 baseline + 31 new), public JS suites, actual Chrome workflows, Docker image, isolated MySQL migration/security integration, syntax/YAML/dependency checks and changed/new-file private-value audit passed.

@@ -89,7 +89,7 @@ def run(image):
             with httpx.Client(base_url='http://127.0.0.1:'+port,headers={'Host':'nexora-ci.onrender.com'},timeout=15) as browser:
                 wait_for(lambda:browser.get('/api/health').status_code==200,'Production image startup/readiness failed')
                 expect(sql('SELECT COUNT(*) FROM users')=='1','Exactly one bootstrapped admin')
-                expect(sql('SELECT version_num FROM alembic_version')=='0015','Expected migration head')
+                expect(sql('SELECT version_num FROM alembic_version')=='0016','Expected migration head')
                 docker('exec',web,'python','-c',"from pathlib import Path; assert not any(Path(p).exists() for p in ['/app/.env','/app/.demo-password','/app/.local/mail.key'])")
                 for path in ('/','/courses/bca','/admissions','/assets/js/admissions.js'):
                     expect(browser.get(path).status_code==200,'Public route '+path)
@@ -128,6 +128,23 @@ def run(image):
                 expect(browser.get('/api/dashboard/admin',headers={'Cookie':student_cookie}).status_code==403,'Student role isolation')
                 expect(browser.get('/api/admin/notifications',headers=headers).json(),'Admin notification')
                 expect(sql("SELECT COUNT(*) FROM email_outbox WHERE delivery_mode='brevo' AND status='QUEUED'")=='3','Durable queued email while sending disabled')
+                directory=browser.get('/api/admin/students?q=applicant%40example.com',headers=headers)
+                expect(directory.status_code==200 and directory.json()['total']==1,'MySQL student directory')
+                profile=directory.json()['items'][0];student_id=profile['id']
+                expect(profile['enrollment_no']==decision.json()['student_id'],'Original identifier preserved')
+                correction={'expected_version':profile['version'],'reason':'Synthetic MySQL correction','academic_year':'2026-2027','batch':'2026','roll_number':'01','section':'A'}
+                corrected=browser.post(f'/api/admin/students/{student_id}/enrollment',headers=headers,json=correction)
+                expect(corrected.status_code==200,'MySQL academic correction')
+                expect(browser.post(f'/api/admin/students/{student_id}/enrollment',headers=headers,json=correction).status_code==409,'MySQL stale edit rejected')
+                student_headers={'Cookie':student_cookie,'X-CSRF-Token':student.json()['csrf_token'],'Origin':'https://nexora-ci.onrender.com'}
+                contact={'expected_version':corrected.json()['version'],'city':'Bharuch'}
+                expect(browser.post('/api/student/profile/contact',headers=student_headers,json=contact).status_code==200,'Owned MySQL contact update')
+                expect(browser.post('/api/student/profile/contact',headers=student_headers,json={**contact,'semester':2}).status_code==422,'Protected student fields rejected')
+                history=browser.get(f'/api/admin/students/{student_id}/history',headers=headers)
+                expect(history.status_code==200 and history.json()['total']==3,'MySQL persistent student audit')
+                expect(browser.get('/api/admin/students/export',headers=headers).status_code==200,'Authorized CSV export')
+                expect(browser.get('/api/admin/students/export',headers=student_headers).status_code==403,'Student cannot bulk export')
+                print('PASS: MySQL student directory, academic/contact updates, stale versions, audit and export permissions',flush=True)
                 print('PASS: admissions, idempotency, CSRF, enrollment, encrypted activation, ID login, notifications and roles',flush=True)
                 # Production public policy delivers to the saved applicant even
                 # without a recipient allowlist. Provider HTTP is mocked here;
@@ -164,6 +181,36 @@ assert calls==['applicant@example.com','owner@example.com','applicant@example.co
                 expect(sql('SELECT COUNT(*) FROM users')=='2','Restart preserved accounts')
                 expect(sql('SELECT COUNT(*) FROM enrollments')=='1','Restart preserved enrollment')
                 print('PASS: repeated migration/bootstrap and persistence across web restart; no account reset',flush=True)
+                # A second database inside this disposable container tests a
+                # populated 0015 -> 0016 upgrade. No local or hosted DB is used.
+                sql('CREATE DATABASE nexora_legacy_ci')
+                sql("GRANT ALL ON nexora_legacy_ci.* TO 'nexora_ci'@'%'")
+                docker('exec',web,'python','-c',"""
+from sqlalchemy import create_engine,text
+from alembic import command
+from app.database import engine,connect_args
+from app.migrate import alembic_config
+legacy=create_engine(engine.url.set(database='nexora_legacy_ci'),connect_args=connect_args,hide_parameters=True)
+with legacy.connect() as connection:
+    cfg=alembic_config();cfg.attributes['connection']=connection
+    command.upgrade(cfg,'0015')
+    connection.execute(text("INSERT INTO users(id,name,email,password_hash,role,active,account_status,created_at) VALUES(1,'Synthetic legacy name','legacy@example.com','SYNTHETIC_LEGACY_HASH','student',1,'ACTIVE','2025-05-01')"))
+    programme=connection.scalar(text("SELECT id FROM programmes WHERE code='BCA'"))
+    connection.execute(text("INSERT INTO students(id,user_id,programme_id,enrollment_no,semester) VALUES(1,1,:programme,'PRESERVE-LEGACY-001',1)"),{'programme':programme})
+    connection.execute(text("INSERT INTO admissions(reference,name,email,phone,programme_id,status,created_at,student_id) VALUES('SYN-LEGACY','Synthetic legacy name','legacy@example.com','+919000000000',:programme,'approved','2025-05-01',1)"),{'programme':programme})
+    connection.commit()
+    command.upgrade(cfg,'head');connection.commit()
+    command.upgrade(cfg,'head');connection.commit()
+    assert connection.scalar(text('SELECT enrollment_no FROM students'))=='PRESERVE-LEGACY-001'
+    assert connection.scalar(text('SELECT password_hash FROM users'))=='SYNTHETIC_LEGACY_HASH'
+    assert connection.scalar(text('SELECT first_name FROM students')) is None
+    assert connection.scalar(text('SELECT student_id FROM admissions'))==1
+    assert connection.scalar(text('SELECT COUNT(*) FROM email_outbox'))==0
+    assert connection.scalar(text('SELECT version_num FROM alembic_version'))=='0016'
+legacy.dispose()
+""")
+                print('PASS: populated MySQL legacy upgrade preserves account hash, enrollment number and admission link; repeated upgrade is safe',flush=True)
+
         finally:
             for name in reversed(created):docker('rm','--force',name,check=False)
             docker('network','rm',network,check=False)

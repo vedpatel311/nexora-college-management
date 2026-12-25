@@ -100,7 +100,10 @@ def finish_decision(db,row,body,admin,legacy=False):
             user=User(name=row.name,email=row.email,role='student',active=False,account_status='PENDING_ACTIVATION',password_hash=passwords.hash(secrets.token_urlsafe(48)))
             db.add(user);db.flush()
             student=Student(user_id=user.id,programme_id=programme.id,enrollment_no=student_identifier(db,cycle),semester=1)
+            from .student_service import new_student_metadata,audit
+            new_student_metadata(student,row,admin,cycle)
             db.add(student);db.flush()
+            audit(db,student,admin,'admission_enrolled',['admission_link','programme_id','semester','enrollment_no'])
             db.add(Enrollment(admission_id=row.id,student_id=student.id,programme_id=programme.id,cycle_id=cycle.id,enrolled_by=admin.id))
             row.student_id,row.enrolled_by,row.enrolled_at=student.id,admin.id,utcnow()
             queue_activation(db,user,student,row,programme)

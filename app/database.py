@@ -26,5 +26,5 @@ from sqlalchemy import event
 from sqlalchemy.engine import Engine
 @event.listens_for(Engine,'before_cursor_execute')
 def protect_history_sql(connection,cursor,statement,parameters,context,executemany):
-    if re.match(r'^\s*(?:UPDATE\s+|DELETE\s+FROM\s+)[`"]?(?:admission_history|inquiry_history)[`"]?\b',statement,re.I):
+    if re.match(r'^\s*(?:UPDATE\s+|DELETE\s+FROM\s+)[`"]?(?:admission_history|inquiry_history|student_history)[`"]?\b',statement,re.I):
         raise RuntimeError('History records are append-only')

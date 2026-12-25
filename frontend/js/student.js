@@ -57,10 +57,8 @@ async function load() {
       const titles={profile:'Profile',subjects:'Subjects',attendance:'Lecture Gross Attendance',timetable:'Time Table',fees:'Fees Details',exams:'Examinations',results:'University Result',notices:'Notices',downloads:'Downloads'};
       if(!titles[section]) throw new Error('Page not found. Use student navigation to select a page.');
       $('#page-title').textContent=titles[section];$('#detail-title').textContent=titles[section];document.title=`${titles[section]} | Nexora`;
-      const data=await api(`/api/student/${section}`);
-      if(section==='profile'){
-        $('#detail-content').innerHTML='<dl class="profile-list">'+[['Full name',data.name],['Email',data.email],['Enrollment',data.enrollment_no],['Programme',data.programme],['Semester',data.semester]].map(([key,value])=>`<dt>${key}</dt><dd>${escapeText(value)}</dd>`).join('')+'</dl>';
-      } else $('#detail-content').innerHTML=render(section,data);
+      if(section==='profile')await window.NexoraStudents.mountSelf({api,esc:escapeText,csrf},$('#detail-content'));
+      else $('#detail-content').innerHTML=render(section,await api(`/api/student/${section}`));
     }
   }catch(error){$('#page-status').textContent=error.message;for(const target of document.querySelectorAll('.panel-table')){if(target.textContent.startsWith('Loading'))target.innerHTML='<p class="error-cell">Unable to load records. Please refresh to retry.</p>';}}
 }

@@ -1,5 +1,5 @@
-from datetime import datetime, timezone
-from sqlalchemy import String, ForeignKey, DateTime, Boolean, Integer, UniqueConstraint, JSON
+from datetime import date, datetime, timezone
+from sqlalchemy import String, ForeignKey, DateTime, Boolean, Integer, UniqueConstraint, JSON, Date, Index, CheckConstraint
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 from .database import Base
 
@@ -43,11 +43,58 @@ class Subject(Base):
 
 class Student(Base):
     __tablename__ = 'students'
+    __table_args__ = (CheckConstraint('semester >= 1',name='ck_student_semester_positive'),
+        CheckConstraint("enrollment_status IN ('pending','active','on_hold','graduated','withdrawn')",name='ck_student_enrollment_status'),
+        CheckConstraint("document_status IN ('pending','verified','needs_review')",name='ck_student_document_status'),
+        Index('ix_students_directory','programme_id','semester','enrollment_status'))
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey('users.id'), unique=True)
     programme_id: Mapped[int] = mapped_column(ForeignKey('programmes.id'))
     enrollment_no: Mapped[str] = mapped_column(String(30), unique=True)
     semester: Mapped[int] = mapped_column(Integer, default=1)
+
+
+    first_name: Mapped[str | None] = mapped_column(String(60))
+    middle_name: Mapped[str | None] = mapped_column(String(60))
+    last_name: Mapped[str | None] = mapped_column(String(60))
+    date_of_birth: Mapped[date | None] = mapped_column(Date)
+    gender: Mapped[str | None] = mapped_column(String(50))
+    phone: Mapped[str | None] = mapped_column(String(30))
+    address: Mapped[str | None] = mapped_column(String(500))
+    city: Mapped[str | None] = mapped_column(String(80))
+    state: Mapped[str | None] = mapped_column(String(80))
+    postal_code: Mapped[str | None] = mapped_column(String(20))
+    emergency_contact_name: Mapped[str | None] = mapped_column(String(120))
+    emergency_contact_number: Mapped[str | None] = mapped_column(String(30))
+    admission_date: Mapped[date | None] = mapped_column(Date)
+    academic_year: Mapped[str | None] = mapped_column(String(9))
+    batch: Mapped[str | None] = mapped_column(String(40),index=True)
+    section: Mapped[str | None] = mapped_column(String(40))
+    roll_number: Mapped[str | None] = mapped_column(String(40))
+    roll_scope_key: Mapped[str | None] = mapped_column(String(64),unique=True)
+    expected_graduation_year: Mapped[int | None] = mapped_column(Integer)
+    enrollment_status: Mapped[str] = mapped_column(String(16),default='active',server_default='active')
+    document_status: Mapped[str] = mapped_column(String(16),default='pending',server_default='pending')
+    documents_verified_by: Mapped[int | None] = mapped_column(ForeignKey('users.id'))
+    documents_verified_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_at: Mapped[datetime | None] = mapped_column(DateTime,default=utcnow)
+    updated_at: Mapped[datetime | None] = mapped_column(DateTime)
+    created_by: Mapped[int | None] = mapped_column(ForeignKey('users.id'))
+    updated_by: Mapped[int | None] = mapped_column(ForeignKey('users.id'))
+    version: Mapped[int] = mapped_column(Integer,default=1,server_default='1')
+    __mapper_args__ = {'version_id_col':version,'version_id_generator':False}
+
+
+class StudentHistory(Base):
+    __tablename__ = 'student_history'
+    id: Mapped[int] = mapped_column(primary_key=True)
+    student_id: Mapped[int | None] = mapped_column(ForeignKey('students.id'),index=True)
+    actor_id: Mapped[int] = mapped_column(ForeignKey('users.id'))
+    action: Mapped[str] = mapped_column(String(40))
+    changed_fields: Mapped[list] = mapped_column(JSON)
+    reason: Mapped[str | None] = mapped_column(String(500))
+    created_at: Mapped[datetime] = mapped_column(DateTime,default=utcnow)
+
 
 class FacultyAssignment(Base):
     __tablename__ = 'faculty_assignments'
@@ -324,6 +371,8 @@ class RateBucket(Base):
     expires_at: Mapped[datetime]=mapped_column(DateTime,index=True)
 
 from sqlalchemy import event
+@event.listens_for(StudentHistory,'before_update')
+@event.listens_for(StudentHistory,'before_delete')
 @event.listens_for(AdmissionHistory,'before_update')
 @event.listens_for(AdmissionHistory,'before_delete')
 @event.listens_for(InquiryHistory,'before_update')

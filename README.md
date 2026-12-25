@@ -1,6 +1,6 @@
 # Nexora College Management System
 
-Nexora uses vanilla HTML/CSS/JavaScript, FastAPI, SQLAlchemy and MySQL 8 with PyMySQL. Session authentication, role checks, migrations, admissions and the academic workflows described below are implemented. This is an evolving local development system, not a deployment-ready product.
+Nexora uses vanilla HTML/CSS/JavaScript, FastAPI, SQLAlchemy and MySQL 8 with PyMySQL. Session authentication, role checks, migrations, admissions and the academic workflows described below are implemented. The existing site is hosted on Render with Aiven MySQL. New student-management work described below is prepared locally and has not been published.
 
 ## Render Free + Aiven Free preparation
 
@@ -8,9 +8,12 @@ The [Render Free guide](docs/RENDER_FREE_DEPLOYMENT.md), `.env.render.example` a
 
 Render's command is `python -m app.runtime render-web`. It validates platform metadata/security/TLS, runs locked non-destructive migrations and performs a one-time private admin bootstrap from an Argon2id hash before opening the listener. Repeated starts preserve changed passwords and existing records. Exact host/canonical URLs default to Render's own metadata; no development-mode bypass or fake Railway flags are used.
 
-**132 tests pass**, plus public JS checks and a locally built Linux ARM64 Docker production integration test against disposable TLS-required MySQL 8.4. The test covered migrations/bootstrap, admissions, CSRF, enrollment, activation/login/roles and restart persistence. Local MySQL/.env were not changed or copied. The user approved committing/pushing this package on 29 October 2026 after another security review and test run. GitHub Actions repeats the checks for each pushed commit; a green result is required before any deployment. Render remains **undeployed**.
+The current student-management release notes and migration precautions are in
+[Student Management](docs/STUDENT_MANAGEMENT.md). Its new additive migration is
+0016; the deployed site must not be assumed to include this working-tree module.
+Do not commit, push or deploy it until the user explicitly says **“Commit and deploy Nexora.”**
 
-Email can be delayed while Render sleeps or until another real request triggers a batch; provider acceptance is not proof of inbox delivery. Brevo Free sender approval/rewriting and daily quotas, Aiven inactivity/storage limits and encrypted backup requirements are documented in the guide. Real hosted credentials, sender approval and live browser/inbox checks remain launch blockers. The older Railway/manual-release instructions below are a retained alternative; the Render configuration uses tested automatic updates from `main` after CI passes.
+Email can be delayed while Render sleeps or until another real request triggers a batch; provider acceptance is not proof of inbox delivery. Brevo Free sender approval/rewriting and daily quotas, Aiven inactivity/storage limits and encrypted backup requirements are documented in the guide. Provider acceptance/inbox delivery and free-host availability must still be verified independently for each release. The older Railway/manual-release instructions below are a retained alternative; the Render configuration uses tested automatic updates from `main` after CI passes.
 
 ## Railway hosted test preparation
 
@@ -85,7 +88,7 @@ Admin: live counts; admissions review/approval/rejection/enrollment; student lis
 
 Enrollment, attendance batches, marks and fee verification use transactional writes and database constraints. Enrollment prevents duplicate account/student creation and preserves reviewer/enroller identity and timestamps. Fees remain due until an authorized admin records evidence/confirmation; opening a payment link/QR never updates payment status. Hall tickets require a published schedule, matching student class and explicit admin authorization.
 
-Admissions now track cycles and immutable decision history, with account activation/reset and server-side pagination. Academic queries still use programme + semester; cohort-aware academic scheduling remains unfinished, alongside correction/reopening, profile editing, supplementary attempts and promotion/electives. Lecture scheduling checks faculty/room overlap, not all class/cohort conflicts.
+Admissions now track cycles and immutable decision history, with account activation/reset and server-side pagination. Academic queries still use programme + semester; cohort-aware academic scheduling remains unfinished, alongside academic correction/reopening, supplementary attempts and promotion/electives. Student profile/contact editing is now implemented in the unpublished module below. Lecture scheduling checks faculty/room overlap, not all class/cohort conflicts.
 
 ## Nexora Assistant
 
@@ -192,3 +195,22 @@ Email remains **capture-only**, as requested. Run `python -m app.email_worker --
 See [the Phase 2A report](design/PHASE2A_REPORT.md) for files, migrations, endpoints, eight email templates, local Gmail setup, worker commands, manual verification and limits. Live Gmail connectivity/delivery and browser visual verification remain untested. Gmail credentials were not requested or exposed. Optional server-side history triggers require a DBA; application append-only guards are implemented and tested.
 
 Admin → Email Outbox includes a read-only **Check Brevo** action for deployed key-format, account authentication, public recipient policy and configured sender-active checks. It does not send or retry email. See [Render deployment guide](docs/RENDER_FREE_DEPLOYMENT.md) for private API-key replacement.
+
+## Student management module (prepared, not deployed)
+
+Admin → Students provides server-side search/filter/sort/pagination, real counts,
+profile and enrollment corrections, document/status controls, admission/audit
+history, restricted CSV export and explicit legacy reconciliation. Student →
+Profile supports owned contact updates and completion progress. Faculty → Student
+Directory follows assigned subject programme/semester scope and omits personal
+contact data. Registered email and enrollment identifiers remain protected.
+
+Migration 0016 extends the existing students table and adds student_history. It
+preserves names/identifiers/credentials and requires no new Render variables.
+See [API, lifecycle, test and release notes](docs/STUDENT_MANAGEMENT.md).
+
+Optional browser tests use `requirements-browser.txt` and
+`python -m scripts.verify_student_browser`; they run against temporary SQLite and
+save only synthetic verification screenshots. Production-image checks use
+`python -m scripts.verify_render_image --image nexora-student-test` with disposable
+TLS-required MySQL containers, never local MySQL or Aiven production.

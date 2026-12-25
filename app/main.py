@@ -134,3 +134,6 @@ from .inquiry_service import router as inquiry_router
 from .notification_api import router as notification_router
 app.include_router(inquiry_router)
 app.include_router(notification_router)
+
+from .student_management import router as student_management_router
+app.include_router(student_management_router)
