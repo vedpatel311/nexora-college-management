@@ -2,6 +2,9 @@
 
 A college website and management portal: prospective students apply online, admins review and enrol them, and students, faculty and admins each get their own portal.
 
+**Live site:** [nexora-college-management.onrender.com](https://nexora-college-management.onrender.com) (the first visit may take about a minute to load)
+
+
 **Stack:** FastAPI, SQLAlchemy, MySQL 8, and plain HTML/CSS/JavaScript (no frontend build step).
 
 ## Features
