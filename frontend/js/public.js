@@ -25,6 +25,7 @@ if (contactForm) contactForm.addEventListener('submit', async event => {
   const button = contactForm.querySelector('button');
   const status = document.querySelector('#contact-status');
   button.disabled = true;
+  status.className = '';
   status.textContent = 'Submitting your message…';
   try {
     const body=JSON.stringify(Object.fromEntries(new FormData(contactForm)));
@@ -32,9 +33,10 @@ if (contactForm) contactForm.addEventListener('submit', async event => {
     const response = await fetch('/api/enquiries', {method:'POST',headers:{'Content-Type':'application/json','Idempotency-Key':inquiryKey},body});
     const data = await response.json();
     if (!response.ok) throw new Error(typeof data.detail === 'string' ? data.detail : 'Please check the fields and try again.');
+    status.className = 'form-message success';
     status.textContent = `Message received. Your reference is ${data.reference}. Keep this for your records.`;
     contactForm.reset();inquiryKey='';inquiryPayload='';
-  } catch (error) { status.textContent = error.message || 'Unable to submit. Please try again.'; }
+  } catch (error) { status.className = 'form-message error'; status.textContent = error.message || 'Unable to submit. Please try again.'; }
   finally { button.disabled = false; }
 });
 

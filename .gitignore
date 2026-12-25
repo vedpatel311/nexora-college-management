@@ -56,3 +56,8 @@ service-account*.json
 !mysql_history_guards.sql
 # Local generated evidence can contain synthetic personal records.
 design/verification/
+# Local planning notes and design references are not published.
+/design/
+/docs/
+/AGENTS.md
+/IMPLEMENTATION_CHECKLIST.md

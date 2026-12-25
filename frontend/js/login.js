@@ -3,6 +3,7 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault();
   const message = document.querySelector('#login-message');
   const button = form.querySelector('button');
+  message.className = '';
   message.textContent = '';
   button.disabled = true;
   try {
@@ -16,6 +17,6 @@ form.addEventListener('submit', async (event) => {
       throw new Error('This account belongs to a different role. Select the correct role and retry.');
     }
     location.assign(`/portal/${payload.role}`);
-  } catch (error) { message.textContent = error.message; }
+  } catch (error) { message.className = 'form-message error'; message.textContent = error.message; }
   finally { button.disabled = false; }
 });

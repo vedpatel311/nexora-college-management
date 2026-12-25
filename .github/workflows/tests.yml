@@ -37,11 +37,13 @@ jobs:
           EMAIL_MODE: capture
           EMAIL_ENABLED: 'false'
       - run: node tests/test_admissions_selection.mjs && node tests/test_contact_form.mjs
-      - name: Student management browser checks (temporary SQLite only)
+      - name: Admissions and student browser checks (temporary SQLite only)
         run: |
           python -m pip install -r requirements-browser.txt
           python -m playwright install --with-deps chromium
-          python -m scripts.verify_student_browser
+          python -m scripts.verify_student_browser & student=$!
+          python -m scripts.verify_admissions_browser
+          wait $student
       - uses: actions/upload-artifact@v4
         if: always()
         with:

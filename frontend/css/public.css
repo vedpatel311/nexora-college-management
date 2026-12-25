@@ -17,3 +17,4 @@
 @media(max-width:480px){.contact-fields{grid-template-columns:1fr}.contact-panel form button{width:100%}.about-masthead h1{font-size:27px}}
 .about-masthead figcaption{color:#c9dcf0;font-size:11px;margin-top:6px}.academic-approach figcaption{font-size:11px;color:#52667c}
 #account-form label{display:grid;gap:6px;margin-bottom:14px}#account-form [hidden]{display:none!important}#account-form .account-help{font-size:13px;color:#52667c;margin:0 0 15px}#account-form{margin-bottom:20px}
+.form-message{padding:12px 14px;border:1px solid;border-left-width:4px;border-radius:4px;overflow-wrap:anywhere}.form-message.success{color:#14532d;background:#ecfdf3;border-color:#2f855a}.form-message.error{color:#8a1c1c;background:#fef2f2;border-color:#c53030}
