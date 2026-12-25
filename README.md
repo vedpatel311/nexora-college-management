@@ -60,20 +60,4 @@ python -m scripts.verify_student_browser
 
 GitHub Actions runs all of these, plus MySQL migrations and the Docker image, on every push.
 
-## Deploy
-
-GitHub Pages cannot host this app because it needs a Python server and a database. `render.yaml` sets it up on [Render](https://render.com) with an [Aiven](https://aiven.io) MySQL database and [Brevo](https://www.brevo.com) email, all of which have free plans.
-
-1. Create an Aiven MySQL 8 service. Copy its connection details and CA certificate.
-2. Create a Brevo API key and verify a sender address.
-3. Generate the two private values:
-   ```sh
-   python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"  # MAIL_ENCRYPTION_KEY
-   python -m app.bootstrap_admin --generate-hash                                              # BOOTSTRAP_ADMIN_PASSWORD_HASH
-   ```
-4. In Render, choose **New → Blueprint**, select this repository and fill in the requested values. [.env.render.example](.env.render.example) explains each one.
-5. After your first admin login, delete the `BOOTSTRAP_ADMIN_*` variables.
-
-Migrations run on startup, and pushes to `main` deploy once CI passes. Free services sleep when idle, so the first visit and queued emails can be slow.
-
 Keep `.env` private and never commit it.
