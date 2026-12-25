@@ -72,12 +72,12 @@ def validate_production():
                 or not external.endswith('.onrender.com') or external not in hosts):
             problems.append('Render metadata and exact external hostname are required')
         if public.hostname!=external and public.hostname not in hosts:problems.append('Allow the canonical Render hostname')
-        if not os.getenv('DATABASE_URL') or not (url.host or '').endswith('.aivencloud.com'):
-            problems.append('Render test deployment requires a separate hosted Aiven DATABASE_URL')
+        if not os.getenv('DATABASE_URL') or not (url.host or '').endswith(('.tidbcloud.com','.aivencloud.com')):
+            problems.append('Render test deployment requires a separate hosted TiDB Cloud or Aiven DATABASE_URL')
         try:
             from .tls import mysql_connect_args
             mysql_connect_args(url,require_tls=True)
-        except Exception:problems.append('Aiven requires a valid CA and verified TLS/hostname configuration')
+        except Exception:problems.append('The hosted database requires a valid CA and verified TLS/hostname configuration')
         try:
             import ipaddress
             for cidr in os.getenv('TRUSTED_PROXY_CIDRS','').split(','):

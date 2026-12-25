@@ -6,15 +6,21 @@ import smtplib
 import time
 from datetime import timedelta
 from types import SimpleNamespace
-from sqlalchemy import select,or_,and_,update
+from sqlalchemy import select,or_,and_,update,func
 from .database import SessionLocal
 from .models import EmailOutbox,utcnow
 from . import mail_service
 
 def claim(factory=SessionLocal):
     now=utcnow();lease=now-timedelta(seconds=int(os.getenv('EMAIL_LEASE_SECONDS','300')))
+    # MySQL rounds DATETIME up to a whole second, so a just-queued email can look
+    # like a future one and wait for the next visitor.
+    due=now+timedelta(seconds=1)
     with factory.begin() as db:
-        row=db.scalar(select(EmailOutbox).where(or_(and_(EmailOutbox.status=='QUEUED',EmailOutbox.available_at<=now),and_(EmailOutbox.status=='SENDING',EmailOutbox.locked_at<lease))).order_by(EmailOutbox.id).with_for_update(skip_locked=True).limit(1))
+        # TiDB accepts SKIP LOCKED but silently takes no lock, which would send
+        # duplicates; there, wait for the other short claim instead.
+        tidb=db.get_bind().dialect.name=='mysql' and 'tidb' in str(db.scalar(select(func.version()))).lower()
+        row=db.scalar(select(EmailOutbox).where(or_(and_(EmailOutbox.status=='QUEUED',EmailOutbox.available_at<=due),and_(EmailOutbox.status=='SENDING',EmailOutbox.locked_at<lease))).order_by(EmailOutbox.id).with_for_update(skip_locked=not tidb).limit(1))
         if not row:return None
         if row.attempts>=row.retry_limit:
             row.status='FAILED';row.last_error='Retry limit reached; administrative review required';row.claim_id=None

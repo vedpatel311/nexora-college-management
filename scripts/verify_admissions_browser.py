@@ -1,4 +1,4 @@
-"""Real-browser admissions journey against a temporary SQLite app, never a live site.
+"""Real-browser admissions journey against a temporary database, never a live site.
 
 Applies the real migrations, then drives: public pages -> application -> admin
 approval/rejection -> emailed activation link -> student login -> password reset,
@@ -6,6 +6,7 @@ plus contact inquiries and closing applications. Email is captured to disk only.
 
 Optional tooling: pip install -r requirements-browser.txt; python -m playwright install chromium
 Run: python -m scripts.verify_admissions_browser [--chrome /path/to/chrome] [--screenshots DIR]
+     --database-url uses an EMPTY local disposable MySQL/TiDB database instead of SQLite.
 """
 import argparse
 import email
@@ -26,7 +27,7 @@ VIEWPORTS=((1440,1000,'desktop'),(768,1024,'tablet'),(390,844,'mobile'))
 PUBLIC=('/','/about','/courses','/courses/bca','/courses/mca','/courses/bsc-it','/courses/msc-it','/admissions','/contact','/login','/forgot-password')
 
 
-def run(chrome=None,screenshots=None):
+def run(chrome=None,screenshots=None,database_url=None):
     from playwright.sync_api import sync_playwright,expect
     from cryptography.fernet import Fernet
     with tempfile.TemporaryDirectory(prefix='nexora-admissions-ui-') as temporary:
@@ -35,14 +36,15 @@ def run(chrome=None,screenshots=None):
             listener.bind(('127.0.0.1',0));port=listener.getsockname()[1]
         base=f'http://127.0.0.1:{port}'
         # Explicit values win over .env, so no private database or SMTP account is used.
-        os.environ.update({'DATABASE_URL':'sqlite:///'+str(root/'browser.db'),'APP_ENV':'development','DEPLOYMENT_PLATFORM':'local',
+        os.environ.update({'DATABASE_URL':database_url or 'sqlite:///'+str(root/'browser.db'),'APP_ENV':'development','DEPLOYMENT_PLATFORM':'local',
             'EMAIL_MODE':'capture','EMAIL_ENABLED':'false','EMAIL_PROCESSING':'manual','EMAIL_CAPTURE_DIR':str(capture),
             'EMAIL_RECIPIENT_POLICY':'public','SMTP_HOST':'','SMTP_USERNAME':'','SMTP_PASSWORD':'','BREVO_API_KEY':'',
             'MAIL_FROM_EMAIL':'admissions@example.com','ADMISSIONS_ADMIN_EMAIL':'office@example.com',
             'MAIL_ENCRYPTION_KEY':Fernet.generate_key().decode(),'SESSION_SECURE':'false',
             'TRUSTED_HOSTS':'127.0.0.1,localhost','PUBLIC_BASE_URL':base})
         from app.database import engine,SessionLocal
-        assert engine.dialect.name=='sqlite','Refusing to run outside the temporary database'
+        from sqlalchemy import inspect
+        assert engine.dialect.name=='sqlite' or (database_url and engine.url.host=='127.0.0.1' and not inspect(engine).get_table_names()),'Refusing a non-local or non-empty database'
         from app import models
         from app.email_worker import process_one
         from app.migrate import upgrade
@@ -233,5 +235,5 @@ def run(chrome=None,screenshots=None):
 
 
 if __name__=='__main__':
-    parser=argparse.ArgumentParser();parser.add_argument('--chrome');parser.add_argument('--screenshots');args=parser.parse_args()
-    run(args.chrome,args.screenshots)
+    parser=argparse.ArgumentParser();parser.add_argument('--chrome');parser.add_argument('--screenshots');parser.add_argument('--database-url');args=parser.parse_args()
+    run(args.chrome,args.screenshots,args.database_url)

@@ -17,8 +17,6 @@ services:
         value: 'true'
       - key: DATABASE_URL
         sync: false
-      - key: MYSQL_SSL_CA_PEM
-        sync: false
       - key: MAIL_ENCRYPTION_KEY
         sync: false
       - key: EMAIL_RECIPIENT_POLICY
@@ -52,4 +50,4 @@ services:
       - key: BOOTSTRAP_ADMIN_PASSWORD_HASH
         sync: false
 # No worker, disk, paid resource or managed database is provisioned here.
-# Paste Aiven's CA PEM privately in the setup form before approving deployment.
+# DATABASE_URL: a TiDB Cloud Starter connection; no CA certificate is needed.

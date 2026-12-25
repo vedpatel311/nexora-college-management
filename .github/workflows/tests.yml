@@ -44,6 +44,23 @@ jobs:
           python -m scripts.verify_student_browser & student=$!
           python -m scripts.verify_admissions_browser
           wait $student
+      - name: TiDB Cloud compatibility (disposable local TiDB)
+        run: |
+          docker run --detach --name nexora-tidb --publish 127.0.0.1:4000:4000 pingcap/tidb:v8.5.3
+          trap 'docker rm -f nexora-tidb >/dev/null 2>&1 || true' EXIT
+          python - <<'PY'
+          import time, pymysql
+          for attempt in range(60):
+              try:
+                  connection = pymysql.connect(host='127.0.0.1', port=4000, user='root')
+                  break
+              except pymysql.MySQLError:
+                  time.sleep(1)
+          for name in ('concurrency', 'browser'):
+              connection.cursor().execute('CREATE DATABASE ' + name)
+          PY
+          python -m scripts.verify_concurrency --database-url mysql+pymysql://root@127.0.0.1:4000/concurrency
+          python -m scripts.verify_admissions_browser --database-url mysql+pymysql://root@127.0.0.1:4000/browser
       - uses: actions/upload-artifact@v4
         if: always()
         with:

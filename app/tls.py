@@ -3,6 +3,10 @@ import os
 import ssl
 
 
+def is_tidb_cloud(url):
+    return (url.host or '').endswith('.tidbcloud.com')
+
+
 def mysql_connect_args(url,require_tls=False,environ=None):
     env=os.environ if environ is None else environ
     if url.drivername!='mysql+pymysql':
@@ -11,6 +15,12 @@ def mysql_connect_args(url,require_tls=False,environ=None):
     args={'connect_timeout':5,'read_timeout':5,'write_timeout':5}
     ca=env.get('MYSQL_SSL_CA') or url.query.get('ssl_ca')
     pem=env.get('MYSQL_SSL_CA_PEM')
+    if is_tidb_cloud(url):
+        # TiDB Cloud uses a publicly trusted certificate, so no CA is configured.
+        # A leftover CA from an earlier provider must not break verification.
+        import certifi
+        ca,pem,require_tls=certifi.where(),None,True
+        env={key:value for key,value in env.items() if key!='MYSQL_SSL_CA'}
     if ca or pem or require_tls:
         if not ca and not pem:raise RuntimeError('Verified MySQL CA certificate required')
         if ca and pem:raise RuntimeError('Choose one MySQL CA source, file or PEM')

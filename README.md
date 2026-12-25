@@ -58,6 +58,6 @@ python -m scripts.verify_admissions_browser
 python -m scripts.verify_student_browser
 ```
 
-GitHub Actions runs all of these, plus MySQL migrations and the Docker image, on every push.
+GitHub Actions runs all of these, plus checks on MySQL, TiDB and the Docker image, on every push.
 
 Keep `.env` private and never commit it.
